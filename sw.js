@@ -2,7 +2,7 @@
 // Stable internal prefix keeps installed app cache rotation compatible.
 const RELEASE = {"version":"1.1.16","title":"AURA e feedback visual","changes":["AURA com movimento ambiente suave mesmo quando a reprodução está parada.","Ícones da navegação sem inclinação, com feedback de interação preservado.","Transição breve da AURA respeita a preferência de movimento reduzido."]};
 const CACHE_PREFIX = 'cygnus-shell-';
-const CACHE_NAME = CACHE_PREFIX + "1796975564303-Bw1mw-F0.jpg|assetsauraFileAnalysis.worker-CrRegpe-.js|assetsindex-Dik6OMjv.css|assetsrefresh-cw-Bc4-XQTb.css|index.html";
+const CACHE_NAME = CACHE_PREFIX + "1796977714274-Bw1mw-F0.jpg|assetsauraFileAnalysis.worker-CrRegpe-.js|assetsindex-Dik6OMjv.css|assetsrefresh-cw-Bc4-XQTb.css|index.html";
 const SCOPE_URL = self.registration.scope;
 const VERSION_META = 'sphere-version-choice';
 const VERSION_KEY = new URL('./__sphere_selected_build__', SCOPE_URL).href;
