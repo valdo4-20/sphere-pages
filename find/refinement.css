@@ -4,7 +4,7 @@
 body,button,input,small,p,dt,dd{font-family:Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:normal}
 h1,h2,#discovery h3{font-family:'Botanic Grotesque',Inter,sans-serif;font-weight:400}
 .brand{font-family:Inter,sans-serif}
-.search-rings{display:none}.halo{display:none}.orb-stage.is-fallback::after{display:none}
+.search-rings{display:grid}.halo{display:block}.orb-stage.is-fallback::after{display:none}
 .orb-stage.is-fallback .search-rings{display:grid}
 .orb-stage.is-fallback .search-rings i{border:2px solid #a58adb;box-shadow:0 0 8px #d796d977,inset 0 0 8px #87dcec77}
 #discovery{color:#302b36;background:linear-gradient(135deg,color-mix(in srgb,var(--discovery-color) 7%,#fcfbfd),color-mix(in srgb,var(--discovery-accent) 5%,#fcfbfd))}
