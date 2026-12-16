@@ -144,3 +144,14 @@ header .brand:active,.discovery-nav .brand:active{transform:scale(.97)}
 .in-sphere .finder-stage{color:var(--find-text)}
 .in-sphere body:has(#discovery[open])>main{visibility:hidden;pointer-events:none}
 .in-sphere .discovery-content>.catalog-note{display:none}
+
+/* Dentro do sphere: fundo transparente de verdade (a aura é do host),
+   conteúdo centrado em tela cheia, nada de painel branco. */
+html.in-sphere, html.in-sphere body { background: transparent !important; }
+html.in-sphere body { min-height: 100dvh; display: flex; flex-direction: column; }
+html.in-sphere main { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; }
+html.in-sphere .recognition { margin: 0 auto; width: 100%; }
+html.in-sphere header, html.in-sphere footer { display: none; }
+
+/* Canvas do iframe: fundo escuro explícito, nunca branco opaco por color-scheme. */
+html.in-sphere,html.in-sphere body{background:transparent!important;color-scheme:dark}
