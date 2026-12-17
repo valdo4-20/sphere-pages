@@ -2,7 +2,7 @@
 // Stable internal prefix keeps installed app cache rotation compatible.
 const RELEASE = {"version":"1.1.16","title":"Uma reviravolta contra a burguesia da informatica","changes":["Rádio no sphere. com motor AURA único, identificador automático e tela de descanso em vinil.","A barra do player minimiza ao rolar para baixo e volta ao subir.","Marca Sphere ampliada e animação suave no nome do aplicativo.","Controles reorganizados no modo tela cheia e visual liquid glass atualizado.","AURA com movimento ambiente suave mesmo quando a reprodução está parada.","Ícones da navegação sem inclinação, com feedback de interação preservado.","Transição breve da AURA respeita a preferência de movimento reduzido."]};
 const CACHE_PREFIX = 'cygnus-shell-';
-const CACHE_NAME = CACHE_PREFIX + "1797467007270--Bw1mw-F0.jpg|assetsauraFileAnalysis.worker-CrRegpe-.js|assetsindex-BtL6eEK.css|assetsrefresh-cw-Bc4-XQTb.css|index.html-gamefix2";
+const CACHE_NAME = CACHE_PREFIX + "1797467007270--Bw1mw-F0.jpg|assetsauraFileAnalysis.worker-CrRegpe-.js|assetsindex-BtL6eEK.css|assetsrefresh-cw-Bc4-XQTb.css|index.html-gamefix3";
 const SCOPE_URL = self.registration.scope;
 const VERSION_META = 'sphere-version-choice';
 const VERSION_KEY = new URL('./__sphere_selected_build__', SCOPE_URL).href;

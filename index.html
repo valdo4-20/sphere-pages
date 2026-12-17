@@ -77,6 +77,64 @@
   }
 }
 
+
+/* Olho do descanso em local livre (canto superior direito).
+   Causa de ele cair sobre a navegação: o olho mora dentro da topbar e o
+   backdrop-filter da dock vira bloco de contenção do position:fixed —
+   top:14px era medido da dock de baixo, não da tela. O vidro da dock
+   passa para o ::before (mesmo visual) e a topbar perde tudo que cria
+   bloco de contenção; aí o olho fixo volta para o topo da tela. */
+@media (max-width: 900px) {
+  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive) > .topbar {
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    transform: none !important;
+    will-change: auto !important;
+    contain: none !important;
+    perspective: none !important;
+  }
+  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive) > .topbar::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--glass, rgb(24 26 29 / 72%));
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+    pointer-events: none;
+  }
+  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive) > .topbar.nav-collapsed::before { opacity: 0; }
+  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive) > .topbar > .mascot-brand,
+  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive) > .topbar > .nav-glass {
+    position: relative;
+    z-index: 1;
+  }
+  .app-shell:not(.pc-tv-fullscreen) .mobile-focus-toggle,
+  .app-shell:not(.pc-tv-fullscreen) .fullscreen-exit-toggle {
+    position: fixed !important;
+    top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+    right: calc(14px + env(safe-area-inset-right, 0px)) !important;
+    bottom: auto !important;
+    left: auto !important;
+    z-index: 220 !important;
+    display: grid !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    place-items: center;
+    padding: 0 !important;
+    border-radius: 50%;
+    transform: none !important;
+  }
+  .app-shell:not(.pc-tv-fullscreen) .mobile-focus-toggle > svg,
+  .app-shell:not(.pc-tv-fullscreen) .fullscreen-exit-toggle > svg {
+    display: block;
+    margin: 0;
+  }
+}
 </style>
 </head>
   <body>
