@@ -19,6 +19,7 @@
     <meta name="apple-mobile-web-app-title" content="sphere." />
     <meta name="description" content="sphere. — sua coleção musical pessoal, no seu navegador." />
     <title>sphere. — sua coleção musical</title>
+    <script>/* Aviso de privacidade duplicado fora: a tela de permissões da entrada já é o pedido único. */try{localStorage.setItem("sphere.privacy-essential-notice.v1","acknowledged")}catch(e){}</script>
     <script type="module" crossorigin src="./assets/index-BAimdIdR.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-hePW80VL.js">
     <link rel="modulepreload" crossorigin href="./assets/jsx-runtime-BNakU3Ej.js">
@@ -471,6 +472,146 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
   }, true);
 })();
 </script>
+<style>/* Mobile sem zoom + Game fora da navegacao (fonte: App.css) */
+/* Mobile sem zoom incômodo + auditoria 2026-12-17.
+   Causa principal do zoom: o iOS amplia a página ao focar campo com
+   fonte menor que 16px, e o toque duplo também aproxima. Campos em
+   16px no celular e touch-action manipulation acabam com os dois,
+   sem tirar o zoom de pinça intencional. Game é só teste: fora da
+   navegação do sphere music (link direto continua existindo). */
+@media (max-width: 900px) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { overflow-x: clip; touch-action: manipulation; }
+  button, a, input, select, textarea, label { touch-action: manipulation; }
+  input, select, textarea { font-size: 16px !important; }
+  img, video, canvas { max-width: 100%; }
+  .nav-link-game { display: none !important; }
+  .topbar > .nav-glass { min-width: 0; }
+  .topbar > .nav-glass .nav-link { flex: 1 1 0; min-width: 0; justify-content: center; }
+  .player-track, .sradio-player-copy { min-width: 0; flex: 1 1 auto; }
+  .player-track-copy, .player-track-copy strong, .player-track-copy span,
+  .sradio-player-copy strong, .sradio-player-copy span {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+}
+@media (max-width: 720px) {
+  /* Player: título não espreme entre controles; utilidades secundárias
+     saem da barra no celular (TV/tela cheia ficam no player aberto). */
+  .player-utilities .mobile-overflow-action { display: none !important; }
+  .player-bar { gap: 8px; }
+  .sradio-player-controls { flex: none; }
+}
+
+</style>
+<style>/* iPhone contencao (fonte: App.css) */
+/* iPhone: nada fora da tela (2026-12-17). Contenção dura no celular:
+   caixa border-box em tudo, filhos flex/grid podem encolher, texto
+   quebra em vez de empurrar a página, botão nunca passa da largura. */
+@media (max-width: 900px) {
+  *, *::before, *::after { box-sizing: border-box; }
+  body, #root, .app-shell, .content { width: 100%; max-width: 100vw; }
+  .content, .content section, .content article, .content div { min-width: 0; }
+  .content h1, .content h2, .content h3, .content p, .content span, .content strong, .content small {
+    overflow-wrap: break-word;
+  }
+  button { max-width: 100%; }
+  .content button { white-space: normal; }
+  .topbar, .player-wrap { left: 0; right: 0; max-width: 100vw; }
+  .player-bar { width: calc(100vw - 16px); max-width: calc(100vw - 16px); margin-inline: auto; }
+  .topbar > .nav-glass { width: calc(100vw - 16px); max-width: calc(100vw - 16px); margin-inline: auto; }
+}
+
+</style>
+<style>/* Mobile todas as telas/dimensões + aviso duplicado fora (fonte: App.css) */
+/* ===== Mobile todas as telas/dimensões (2026-12-17) =====
+   Aviso de privacidade duplicado: a tela de permissões da entrada já
+   é o pedido único; o banner "Aceitar essenciais" não aparece mais.
+   Detalhes continuam em Configurações -> Privacidade. */
+.privacy-essential-notice { display: none !important; }
+
+/* Tablet e janelas estreitas: contenção sem mudar o desenho. */
+@media (max-width: 1100px) {
+  html, body { overflow-x: clip; }
+  #root { min-width: 0; max-width: 100%; }
+  img, video, canvas, iframe, svg { max-width: 100%; }
+  .content, .content section, .content article { min-width: 0; }
+}
+
+@media (max-width: 900px) {
+  /* Filhos flex/grid encolhem; nada empurra a página para o lado. */
+  .content *, .topbar *, .player-wrap * { min-width: 0; }
+  .content a, .content p, .content li, .content td, .content th {
+    overflow-wrap: anywhere;
+  }
+  .content h1, .content h2, .content h3 { overflow-wrap: break-word; }
+  .content table { display: block; max-width: 100%; overflow-x: auto; }
+  .content pre, .content code { max-width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* Diálogos, folhas e popovers sempre dentro da tela, rolando por dentro. */
+  dialog, .music-dialog, .audio-info-dialog, .duplicate-review-dialog,
+  .reaction-preview-dialog, .app-update-dialog, .dialog-content,
+  .queue-popover, .track-menu-popover, .aura-picker-popover,
+  .sleep-timer-popover, .mobile-volume-popover, .search-result-menu,
+  .library-organize-menu {
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - 24px) !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .dialog-actions { flex-wrap: wrap; }
+  .dialog-actions button { flex: 1 1 auto; }
+  /* Toasts dentro da tela, acima do player/navegação. */
+  .library-toast, .library-error-toast, .retrospective-toast,
+  .pwa-update-notice, .pwa-offline-notice {
+    left: 12px !important; right: 12px !important;
+    width: auto !important; max-width: calc(100vw - 24px) !important;
+  }
+  /* Linhas roláveis (categorias, álbuns, períodos) contidas. */
+  .replay-periods, .artist-search-results > div, .artist-web-albums,
+  .evolution-stops, .sradio-categories, .sradio-tabs {
+    max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .replay-periods::-webkit-scrollbar, .artist-web-albums::-webkit-scrollbar,
+  .sradio-categories::-webkit-scrollbar, .sradio-tabs::-webkit-scrollbar { display: none; }
+  /* Safe-area lateral (notch em paisagem). */
+  .content {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+  .topbar, .player-wrap {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  /* Alvos de toque confortáveis na navegação e no player. */
+  .topbar .nav-link { min-height: 44px; }
+  .player-bar .icon-button { min-width: 36px; min-height: 40px; }
+  /* Grade da rádio: coluna nunca mais larga que a tela. */
+  .sradio-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
+}
+
+@media (max-width: 620px) {
+  .content { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+}
+
+/* Celulares bem estreitos (320-380px) e dobráveis fechados. */
+@media (max-width: 380px) {
+  .content { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .player-bar { gap: 6px; padding-inline: 8px; }
+  .player-controls { gap: 2px; }
+  .player-bar .icon-button { min-width: 32px; }
+  .topbar > .nav-glass .nav-link { padding-inline: 2px; }
+  .sradio-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+}
+
+/* Paisagem baixa (celular deitado): tudo rola por dentro, nada corta. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .perm-overlay, .profile-gate { overflow-y: auto; overscroll-behavior: contain; }
+  .perm-stage { min-height: 0; padding-block: 12px; }
+  .perm-card { max-height: calc(100dvh - 24px); overflow-y: auto; }
+  dialog, .music-dialog, .dialog-content { max-height: calc(100dvh - 16px) !important; }
+  .content { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
+}
+</style>
 </head>
   <body>
     <div id="root"></div>
