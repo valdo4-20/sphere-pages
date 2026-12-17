@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="./sphere-favicon.png?v=2" sizes="512x512" />
     <link rel="shortcut icon" href="./sphere-favicon.ico?v=2" />
-    <link rel="manifest" href="./manifest.webmanifest?v=15" />
+    <link rel="manifest" href="./manifest.webmanifest?v=16" />
     <script>/* PWA instalável já na primeira tela: registra o service worker no
        carregamento, sem esperar entrar no perfil (AppLayout). Sem isso o
        Chrome no tablet não mostra "Instalar app" na tela inicial. */
@@ -612,6 +612,240 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
   .content { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
 }
 </style>
+<style>/* Tablet: animação da barra de play sem glitch (2026-12-17).
+   Transição de grid/gap/padding pulava no meio e o vidro de 48px
+   derrubava quadros; player expandido ficava sobre a nav recolhida. */
+@media (hover: none) and (pointer: coarse) {
+  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive) > .player-wrap .player-bar {
+    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+    backdrop-filter: blur(18px) saturate(160%) !important;
+    transition: width 380ms cubic-bezier(.22,.61,.36,1), min-height 380ms cubic-bezier(.22,.61,.36,1), border-radius 380ms cubic-bezier(.22,.61,.36,1), opacity 240ms ease, box-shadow 300ms ease, border-color 300ms ease !important;
+    will-change: width;
+  }
+  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive) > .topbar,
+  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive) > .topbar > .nav-glass,
+  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive) > .topbar > .nav-glass .nav-link,
+  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive) > .player-wrap {
+    transition: opacity 240ms ease, transform 360ms cubic-bezier(.22,.61,.36,1), background-color 280ms ease, color 240ms ease, box-shadow 280ms ease !important;
+  }
+  .sphere-nav-design .nav-link > span { transition: opacity 240ms ease !important; }
+  .app-shell:has(> .player-wrap .player-bar:not(.scroll-compact)) > .topbar.nav-collapsed > .nav-glass .nav-link {
+    opacity: 0 !important; pointer-events: none !important;
+  }
+}
+@media (max-width: 900px) {
+  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive) > .player-wrap .player-bar:not(.scroll-compact) {
+    width: min(1060px, calc(100vw - 32px)) !important;
+    max-width: calc(100vw - 32px) !important;
+    margin-inline: auto;
+  }
+  .player-bar .player-track-copy strong, .player-bar .player-track-copy span {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell > .player-wrap .player-bar { transition: opacity 160ms ease !important; will-change: auto; }
+}
+/* AURA da música no descanso (camada sobre o vinil, cor por faixa). */
+.sphere-rest-song-aura {
+  position: absolute; inset: 0; pointer-events: none;
+  mix-blend-mode: screen; opacity: 0;
+  transition: opacity 900ms ease, background 900ms ease;
+}
+.sradio-rest.is-idle .sphere-rest-song-aura { opacity: .42; }
+</style>
+<script>/* Descanso + identificação rápidos e instalar o app (2026-12-17).
+   A AURA do vinil só mudava quando a capa chegava (catálogo em
+   sequência); agora a cor nasce da faixa na hora e a capa é buscada
+   em paralelo (Deezer+Apple), aquecendo o cache do app e trocando a
+   arte do player assim que chega. Fonte corrigida do jeito certo em
+   RadioContext/identify.ts para o próximo build no PC. */
+(function () {
+  'use strict';
+  function norm(v) {
+    return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function hashHue(text) {
+    var h = 0;
+    for (var i = 0; i < text.length; i++) h = ((h << 5) - h + text.charCodeAt(i)) | 0;
+    return Math.abs(h) % 360;
+  }
+  function cleanTitle(t) {
+    return String(t || '').replace(/\s*[([][^)\]]*(remaster|radio edit|edit|version|mix|feat\.?|featuring)[^)\]]*[)\]]/gi, '').replace(/\s+/g, ' ').trim();
+  }
+  function primaryArtist(a) {
+    return String(a || '').split(/\s*(?:,|&|\bfeat\.?\b|\bfeaturing\b|\bwith\b|\bx\b)\s*/i).filter(Boolean)[0] || '';
+  }
+  var lastSongKey = '';
+  var coverByKey = {};
+  function paintRestAura(hue) {
+    var rest = document.querySelector('.sradio-rest');
+    if (!rest) return;
+    var layer = rest.querySelector('.sphere-rest-song-aura');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.className = 'sphere-rest-song-aura';
+      var label = rest.querySelector('.sradio-rest-label');
+      rest.insertBefore(layer, label || null);
+    }
+    layer.style.background =
+      'radial-gradient(ellipse 90% 62% at 50% 108%, hsl(' + hue + ' 85% 46% / .55), transparent 62%),' +
+      'radial-gradient(ellipse 60% 44% at 18% 88%, hsl(' + ((hue + 52) % 360) + ' 85% 42% / .38), transparent 66%),' +
+      'radial-gradient(ellipse 60% 44% at 84% 88%, hsl(' + ((hue + 148) % 360) + ' 85% 42% / .34), transparent 66%)';
+  }
+  function swapArtwork(cover) {
+    if (!cover) return;
+    document.querySelectorAll('.player-bar img.player-artwork').forEach(function (img) {
+      if (img.getAttribute('src') !== cover) img.setAttribute('src', cover);
+    });
+  }
+  function writeCache(artist, title, info) {
+    try {
+      var key = norm(primaryArtist(artist) + ' ' + cleanTitle(title));
+      var cache = JSON.parse(window.localStorage.getItem('sphere-radio-track-cache-v3') || '{}');
+      if (!cache[key] || !cache[key].cover) {
+        cache[key] = info;
+        var entries = Object.entries(cache).slice(-80);
+        window.localStorage.setItem('sphere-radio-track-cache-v3', JSON.stringify(Object.fromEntries(entries)));
+      }
+    } catch (e) { /* cache opcional */ }
+  }
+  function jsonp(url) {
+    return new Promise(function (resolve) {
+      var cb = '__sphereFast' + Math.random().toString(36).slice(2);
+      var script = document.createElement('script');
+      var done = function (v) { delete window[cb]; script.remove(); resolve(v); };
+      var timer = window.setTimeout(function () { done(null); }, 4000);
+      window[cb] = function (data) { window.clearTimeout(timer); done(data); };
+      script.onerror = function () { window.clearTimeout(timer); done(null); };
+      script.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + cb;
+      document.head.appendChild(script);
+    });
+  }
+  function tokens(s) { return norm(s).split(' ').filter(function (x) { return x.length > 1; }); }
+  function score(want, got) {
+    var w = tokens(want), g = tokens(got);
+    if (!w.length || !g.length) return 0;
+    var hit = w.filter(function (x) { return g.indexOf(x) >= 0; }).length;
+    return hit / Math.max(w.length, g.length);
+  }
+  function fetchCoverFast(artist, title, key) {
+    if (coverByKey[key]) { swapArtwork(coverByKey[key]); return; }
+    var clean = cleanTitle(title) || title;
+    var primary = primaryArtist(artist);
+    var settled = false;
+    var accept = function (cover, album, genre, release, titleScore, artistScore) {
+      if (settled || !cover || titleScore < 0.5 || artistScore < 0.34) return;
+      settled = true;
+      coverByKey[key] = cover;
+      writeCache(artist, title, { cover: cover, album: album || '', genre: genre || '', release: release || '' });
+      if (key === lastSongKey) swapArtwork(cover);
+    };
+    jsonp('https://api.deezer.com/search/track?q=' + encodeURIComponent('artist:"' + primary + '" track:"' + clean + '"') + '&limit=10&output=jsonp')
+      .then(function (data) {
+        (data && data.data || []).forEach(function (item) {
+          var album = item.album || {};
+          accept(album.cover_xl || album.cover_big || album.cover_medium || '', album.title || '', '', item.release_date || '',
+            score(clean, item.title || ''), score(primary, (item.artist || {}).name || ''));
+        });
+      });
+    fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(primary + ' ' + clean) + '&media=music&entity=song&limit=10')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        (data && data.results || []).forEach(function (item) {
+          accept(item.artworkUrl100 ? String(item.artworkUrl100).replace(/\d+x\d+/, '600x600') : '',
+            item.collectionName || '', item.primaryGenreName || '', item.releaseDate || '',
+            score(clean, item.trackName || ''), score(primary, item.artistName || ''));
+        });
+      })
+      .catch(function () { /* Deezer segue */ });
+  }
+  function currentSong() {
+    var strong = document.querySelector('.player-bar .player-track-copy strong');
+    var span = document.querySelector('.player-bar .player-track-copy span');
+    if (!strong) return null;
+    var title = (strong.textContent || '').trim();
+    var sub = span ? (span.textContent || '').trim() : '';
+    if (!title || title === 'Escolha uma faixa' || /anúncio/i.test(title)) return null;
+    var artist = sub.split('·')[0].trim();
+    if (!artist || artist === title) return null;
+    return { title: title, artist: artist };
+  }
+  function checkSong() {
+    var song = currentSong();
+    if (!song) return;
+    var key = norm(song.artist + '|' + song.title);
+    if (key === lastSongKey) {
+      if (coverByKey[key]) swapArtwork(coverByKey[key]);
+      return;
+    }
+    lastSongKey = key;
+    paintRestAura(hashHue(key));
+    fetchCoverFast(song.artist, song.title, key);
+  }
+  var observer = new MutationObserver(function () { checkSong(); });
+  function start() {
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    checkSong();
+    window.setInterval(checkSong, 3000);
+  }
+  if (document.body) start();
+  else document.addEventListener('DOMContentLoaded', start);
+
+  /* Instalar o app web no tablet (Chrome/Opera): pílula discreta com o
+     prompt real quando o navegador oferece; sem prompt, ensina o
+     caminho do menu. Some no app instalado; "agora não" vale 7 dias. */
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (standalone || !window.isSecureContext || window.top !== window.self) return;
+  try {
+    var dismissedAt = Number(window.localStorage.getItem('sphere.install-dismissed-at') || 0);
+    if (Date.now() - dismissedAt < 7 * 24 * 60 * 60 * 1000) return;
+  } catch (e) { /* segue */ }
+  var deferredPrompt = null;
+  var pill = null;
+  function dismiss() {
+    try { window.localStorage.setItem('sphere.install-dismissed-at', String(Date.now())); } catch (e) { /* segue */ }
+    if (pill) pill.remove();
+    pill = null;
+  }
+  function showPill() {
+    if (pill || !document.body) return;
+    pill = document.createElement('div');
+    pill.setAttribute('style', 'position:fixed;right:16px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:230;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 32px);padding:6px 6px 6px 16px;border-radius:999px;border:1px solid rgb(255 255 255 / 16%);background:rgb(18 18 22 / 72%);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);color:#f4f5f6;font-family:Inter,system-ui,sans-serif;font-size:14px;box-shadow:0 18px 44px rgb(0 0 0 / 32%)');
+    var main = document.createElement('button');
+    main.type = 'button';
+    main.textContent = 'Instalar sphere.';
+    main.setAttribute('style', 'border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:6px 2px;text-align:left');
+    main.addEventListener('click', function () {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function (choice) {
+          if (choice && choice.outcome === 'accepted') { if (pill) pill.remove(); pill = null; }
+          else dismiss();
+        }).catch(dismiss);
+      } else {
+        main.textContent = 'Menu ⋮ do navegador → Instalar app / Adicionar à tela inicial';
+      }
+    });
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Agora não');
+    close.textContent = '×';
+    close.setAttribute('style', 'border:0;background:rgb(255 255 255 / 10%);color:inherit;width:30px;height:30px;border-radius:999px;cursor:pointer;font-size:15px;line-height:1;flex:none');
+    close.addEventListener('click', dismiss);
+    pill.appendChild(main);
+    pill.appendChild(close);
+    document.body.appendChild(pill);
+  }
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    deferredPrompt = event;
+    showPill();
+  });
+  window.addEventListener('appinstalled', function () { if (pill) pill.remove(); pill = null; });
+  window.setTimeout(showPill, 9000);
+})();
+</script>
 </head>
   <body>
     <div id="root"></div>

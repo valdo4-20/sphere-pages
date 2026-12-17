@@ -2,7 +2,7 @@
 // Stable internal prefix keeps installed app cache rotation compatible.
 const RELEASE = {"version":"1.1.16","title":"Nova versão do sphere.","changes":["Rádio no sphere. com motor AURA único, identificador automático e tela de descanso em vinil.","A barra do player minimiza ao rolar para baixo e volta ao subir.","Marca Sphere ampliada e animação suave no nome do aplicativo.","Controles reorganizados no modo tela cheia e visual liquid glass atualizado.","AURA com movimento ambiente suave mesmo quando a reprodução está parada.","Ícones da navegação sem inclinação, com feedback de interação preservado.","Transição breve da AURA respeita a preferência de movimento reduzido."]};
 const CACHE_PREFIX = 'cygnus-shell-';
-const CACHE_NAME = CACHE_PREFIX + "1797467007270--Bw1mw-F0.jpg|assetsauraFileAnalysis.worker-CrRegpe-.js|assetsindex-BtL6eEK.css|assetsrefresh-cw-Bc4-XQTb.css|index.html-mobile2";
+const CACHE_NAME = CACHE_PREFIX + "1797467007270--Bw1mw-F0.jpg|assetsauraFileAnalysis.worker-CrRegpe-.js|assetsindex-BtL6eEK.css|assetsrefresh-cw-Bc4-XQTb.css|index.html-mobile3";
 const SCOPE_URL = self.registration.scope;
 const VERSION_META = 'sphere-version-choice';
 const VERSION_KEY = new URL('./__sphere_selected_build__', SCOPE_URL).href;
@@ -23,7 +23,10 @@ self.addEventListener('install', (event) => {
       const previous = (await caches.keys()).filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).sort((a, b) => Number(b.slice(CACHE_PREFIX.length).split('-')[0]) - Number(a.slice(CACHE_PREFIX.length).split('-')[0]));
       await selectBuild(previous[0] || CACHE_NAME);
     }
-    await (await caches.open(CACHE_NAME)).addAll(PRECACHE);
+    const cache = await caches.open(CACHE_NAME);
+    const core = ['./', './index.html', './manifest.webmanifest'].map((path) => new URL(path, SCOPE_URL).href);
+    await cache.addAll(core);
+    await Promise.allSettled(PRECACHE.map((url) => cache.add(url)));
   })());
 });
 self.addEventListener('activate', (event) => {
