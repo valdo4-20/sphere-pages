@@ -136,6 +136,53 @@
   }
 }
 </style>
+<style>/* Barra de play na aba Game: a página mãe não rola.
+   Causa: no celular a casca ficava mais alta que a tela (padding-bottom
+   mobile de 190px vencia o da aba Game) e o scroll encadeado do iframe
+   ao clicar em Abrir a Porta rolava a página do sphere — navegação e
+   player recolhiam e a barra de play sumia do lugar. */
+html:has(.game-page),
+body:has(.game-page) {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+.app-shell:has(.game-page) {
+  box-sizing: border-box !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+  overflow: hidden !important;
+}
+.app-shell:has(.game-page):not(.sphere-rest-idle):not(.sphere-rest-exiting) > .player-wrap {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+</style>
+<script>
+/* Trava de scroll na aba Game + título do modal de atualização.
+   Se algo ainda rolar a página mãe com o jogo aberto (foco/scroll
+   encadeado do iframe no iOS), volta ao topo na hora: é o estado em
+   que navegação e player estão expandidos. */
+(function () {
+  var guarding = false;
+  window.addEventListener('scroll', function () {
+    if (guarding || !document.querySelector('.game-page')) return;
+    if (window.scrollY !== 0 || window.scrollX !== 0) {
+      guarding = true;
+      window.scrollTo(0, 0);
+      requestAnimationFrame(function () { guarding = false; });
+    }
+  }, { passive: true });
+  var fixTitle = function () {
+    var title = document.getElementById('app-update-title');
+    if (title && title.textContent !== 'Nova versão do sphere.') {
+      title.textContent = 'Nova versão do sphere.';
+    }
+  };
+  new MutationObserver(fixTitle).observe(document.documentElement, { childList: true, subtree: true });
+  fixTitle();
+})();
+</script>
 </head>
   <body>
     <div id="root"></div>
