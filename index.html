@@ -266,6 +266,85 @@ html.sphere-game-playing .app-shell:has(.game-page) > .player-wrap {
   check();
 })();
 </script>
+
+<style>/* sphere-personal-radios-fix: Rádios pessoais no celular sem vazar + play da rádio pessoal
+   (fonte: radio.css / App.css / RadioContext.tsx) */
+body .sradio-settings, body .sradio-editor-list, body .sradio-editor {
+  max-width: 100% !important; min-width: 0 !important;
+}
+body .sradio-editor {
+  grid-template-columns: minmax(0, 1fr) !important; box-sizing: border-box !important;
+}
+body .sradio-editor > *, body .sradio-editor-grid > *, body .sradio-field { min-width: 0 !important; }
+body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
+  width: 100% !important; box-sizing: border-box !important;
+}
+@media (max-width: 720px) {
+  body .sradio-settings-head { flex-direction: column !important; align-items: stretch !important; gap: 12px !important; }
+  body .sradio-settings-head h2 { min-width: 0 !important; overflow-wrap: break-word !important; }
+  body .sradio-create { align-self: flex-start !important; }
+  body .sradio-editor { padding: 16px 14px !important; }
+  body .sradio-editor-head { gap: 10px !important; }
+  body .sradio-editor-art { flex: none !important; width: 48px !important; height: 48px !important; }
+  body .sradio-cover-actions input { flex: 1 1 150px !important; min-width: 0 !important; }
+  body .sradio-cover-actions button, body .sradio-add-link button { flex: none !important; white-space: nowrap !important; }
+  body .sradio-segmented { width: 100% !important; box-sizing: border-box !important; }
+  body .sradio-segmented button {
+    flex: 1 1 0 !important; justify-content: center !important; min-width: 0 !important;
+    padding: 9px 8px !important; white-space: nowrap !important;
+  }
+  body .sradio-link-row { gap: 8px !important; padding: 8px !important; }
+  body .sradio-link-copy input { width: 100% !important; box-sizing: border-box !important; text-overflow: ellipsis !important; }
+  body .sradio-add-link { gap: 8px !important; }
+  body .sradio-add-link input, body .sradio-field input[type='text'], body .sradio-field input[type='url'] { font-size: 16px !important; }
+  body .sradio-add-link input { width: 100% !important; box-sizing: border-box !important; }
+}
+@media (max-width: 900px) {
+  body .settings-quick-nav {
+    top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+    max-width: 100% !important;
+    background: rgba(16, 16, 21, 0.92) !important;
+  }
+  body .settings-disclosure { max-width: 100% !important; min-width: 0 !important; }
+}
+</style>
+<script>/* Rádio pessoal não dava play no iPhone: a API do YouTube só carregava
+   depois do toque e o iOS bloqueava o autoplay. Aqui a API é aquecida na
+   abertura e, ao tocar numa rádio pessoal, o play é reenviado ao player
+   até ele aceitar (dentro da janela do gesto). Fonte: RadioContext.tsx. */
+(function () {
+  if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+    var api = document.createElement('script');
+    api.src = 'https://www.youtube.com/iframe_api';
+    api.async = true;
+    document.head.appendChild(api);
+  }
+  var timer = null;
+  function stopRetry() { if (timer) { clearInterval(timer); timer = null; } }
+  function startRetry() {
+    stopRetry();
+    var until = Date.now() + 12000;
+    timer = setInterval(function () {
+      if (Date.now() > until) { stopRetry(); return; }
+      var frame = document.querySelector('.sradio-yt-host iframe');
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), 'https://www.youtube.com');
+      }
+    }, 400);
+  }
+  document.addEventListener('click', function (event) {
+    var btn = event.target && event.target.closest ? event.target.closest('button') : null;
+    if (!btn) return;
+    var label = btn.getAttribute('aria-label') || '';
+    if (/^Pausar/.test(label)) { stopRetry(); return; }
+    if (/^(Ouvir|Tocar) /.test(label)) {
+      /* Rádio pessoal se reconhece pelo subtítulo de links; estação cancela. */
+      if (/\blinks?\b[^]*?(sequência|aleatório)/.test(btn.textContent || '')) startRetry();
+      else stopRetry();
+    }
+  }, true);
+})();
+</script>
 </head>
   <body>
     <div id="root"></div>
