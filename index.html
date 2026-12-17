@@ -385,6 +385,92 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
   }, true);
 })();
 </script>
+<script>/* Link de áudio direto nas rádios pessoais: streams como o da SomaFM
+   (ice1.somafm.com/dronezone-128-mp3) não têm extensão .mp3 e podem
+   vir colados sem https:// — a build recusava e o link "não era
+   reconhecido". Aqui o link é normalizado antes de adicionar e, se a
+   build ainda recusar, ele é salvo direto como áudio (mesma chave e
+   formato do app) e a página recarrega já com o link na lista.
+   Fonte: PersonalRadiosSettings.tsx (buildLink). */
+(function () {
+  function normalize(raw) {
+    var value = (raw || '').trim();
+    if (!value) return '';
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(value) && /^[\w-]+(\.[\w-]+)+([/?#:]|$)/.test(value)) {
+      value = 'https://' + value;
+    }
+    return value;
+  }
+  function isYouTube(url) {
+    return /(^|\.)youtube\.com$|(^|\.)youtu\.be$/i.test(url.hostname);
+  }
+  function titleFor(url) {
+    var last = url.pathname.split('/').filter(Boolean).pop() || '';
+    var clean = decodeURIComponent(last).replace(/\.(mp3|m4a|aac|ogg|opus|wav|flac|m3u8?)$/i, '')
+      .replace(/[-_]+/g, ' ').trim();
+    return clean || url.hostname;
+  }
+  function setInputValue(input, value) {
+    var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    setter.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function saveDirect(editor, url) {
+    try {
+      var key = 'sphere-radio-personal-v1';
+      var radios = JSON.parse(window.localStorage.getItem(key) || '[]');
+      if (!Array.isArray(radios) || !radios.length) return false;
+      var editors = Array.prototype.slice.call(document.querySelectorAll('.sradio-editor'));
+      var index = editors.indexOf(editor);
+      var radio = radios[index] || radios[0];
+      if (!radio || !Array.isArray(radio.links)) return false;
+      if (radio.links.some(function (link) { return link && link.url === url.href; })) return true;
+      radio.links.push({
+        id: 'link-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10),
+        url: url.href,
+        kind: 'audio',
+        title: titleFor(url)
+      });
+      radio.updatedAt = Date.now();
+      window.localStorage.setItem(key, JSON.stringify(radios));
+      return true;
+    } catch (e) { return false; }
+  }
+  function handle(input) {
+    if (!input) return;
+    var normalized = normalize(input.value);
+    if (!normalized) return;
+    var url;
+    try { url = new URL(normalized); } catch (e) { return; }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+    if (normalized !== input.value) setInputValue(input, normalized);
+    if (isYouTube(url)) return;
+    var editor = input.closest('.sradio-editor');
+    if (!editor) return;
+    window.setTimeout(function () {
+      var rows = editor.querySelectorAll('.sradio-link-row small');
+      var added = Array.prototype.some.call(rows, function (node) {
+        return (node.getAttribute('title') || node.textContent || '').trim() === url.href;
+      });
+      if (added) return;
+      var stillThere = input.value.trim() === normalized;
+      var error = editor.querySelector('.sradio-editor-message');
+      if ((stillThere || error) && saveDirect(editor, url)) window.location.reload();
+    }, 700);
+  }
+  document.addEventListener('click', function (event) {
+    var btn = event.target && event.target.closest ? event.target.closest('.sradio-add-link button') : null;
+    if (!btn) return;
+    var wrap = btn.closest('.sradio-add-link');
+    handle(wrap ? wrap.querySelector('input') : null);
+  }, true);
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter') return;
+    var input = event.target && event.target.closest ? event.target.closest('.sradio-add-link input') : null;
+    if (input) handle(input);
+  }, true);
+})();
+</script>
 </head>
   <body>
     <div id="root"></div>
