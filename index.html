@@ -183,6 +183,34 @@ body:has(.game-page) {
   fixTitle();
 })();
 </script>
+
+<style>/* Controle remoto TV + topo da radio (fonte: tv.css / RadioPage.tsx) */
+/* TV e Identificar sairam do topo da radio (TV fica no Perfil). */
+.sradio-header-actions{display:none!important}
+/* Layout critico do controle remoto embutido no index: se o chunk
+   TvApp-*.css falhar/atrasar no aparelho, a tela nao cai no estilo
+   global (logo gigante, titulo enorme, campos soltos). */
+.tv-remote{min-height:100dvh;color:#f6f5f3;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;background:#090a0c;display:block}
+.tv-remote *{box-sizing:border-box}
+.tv-remote .tv-header{position:relative;z-index:2;display:flex;align-items:center;gap:14px;width:calc(100% - 36px);max-width:1060px;margin:0 auto;height:80px}
+.tv-remote .tv-mascot{width:34px;height:38px;object-fit:contain;flex:none}
+.tv-remote .tv-header-tools{display:flex;align-items:center;flex:1;gap:12px;min-width:0}
+.tv-remote .tv-wordmark{font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:23px;font-weight:300;letter-spacing:-.035em}
+.tv-remote .tv-back-to-app{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:9px 14px;border:1px solid #ffffff20;border-radius:24px;color:#ccc;background:transparent;font:inherit;font-size:12px;cursor:pointer}
+.tv-remote .tv-connection{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:#b4b4b8;border:1px solid #ffffff1c;border-radius:24px;padding:8px 12px;white-space:nowrap}
+.tv-remote-content{max-width:1060px;width:calc(100% - 36px);margin:10px auto 0;padding-bottom:50px}
+.tv-remote .tv-pair-card{width:100%;max-width:470px;margin:0 auto;padding:28px 22px;border:1px solid #ffffff1c;background:linear-gradient(145deg,#ffffff09,#ffffff02);border-radius:24px}
+.tv-remote .tv-eyebrow{display:block;color:#96979e;font-size:10px;letter-spacing:.19em;font-weight:600}
+.tv-remote .tv-pair-card h1{font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:30px;font-weight:600;letter-spacing:-.04em;line-height:1.15;text-transform:none;margin:14px 0}
+.tv-remote .tv-pair-card p{color:#b4b4b8;line-height:1.6;margin:0}
+.tv-remote .tv-pair-card label{display:grid;gap:10px;font-size:12px;color:#b0b1b8;margin:24px 0}
+.tv-remote .tv-pair-card label small{color:#96979e;font-size:11px;line-height:1.5}
+.tv-remote .tv-pair-card input{width:100%;min-height:52px;appearance:none;border:1px solid #ffffff28;border-radius:14px;background:#ffffff06;color:#f6f5f3;padding:13px 16px;font:400 16px Inter,sans-serif}
+.tv-remote .tv-pair-card input[inputmode]{padding:16px;font-size:26px;text-align:center;letter-spacing:.25em}
+.tv-remote .tv-primary{width:100%;min-height:52px;border:0;border-radius:28px;background:#f1f0ec;color:#111;font:inherit;font-weight:600;cursor:pointer}
+.tv-remote .tv-primary:disabled{opacity:.35}
+@media(max-width:700px){.tv-remote .tv-back-to-app span{display:none}.tv-remote .tv-back-to-app{min-width:42px;padding:0;justify-content:center}}
+</style>
 </head>
   <body>
     <div id="root"></div>
