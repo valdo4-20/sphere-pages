@@ -153,9 +153,20 @@ body:has(.game-page) {
   padding-bottom: 0 !important;
   overflow: hidden !important;
 }
-.app-shell:has(.game-page):not(.sphere-rest-idle):not(.sphere-rest-exiting) > .player-wrap {
-  opacity: 1 !important;
-  visibility: visible !important;
+/* Jogando (depois de Abrir a Porta): a barra de play some — a
+   história ganha a tela, só a navegação fica. Na tela inicial do
+   jogo e no editor ela continua visível. */
+.app-shell:has(.game-page) > .player-wrap {
+  transition: opacity 350ms ease, transform 350ms ease, visibility 350ms;
+}
+html.sphere-game-playing .app-shell:has(.game-page) > .player-wrap {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translateY(18px) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell:has(.game-page) > .player-wrap { transition: none; }
 }
 </style>
 <script>
@@ -211,6 +222,44 @@ body:has(.game-page) {
 .tv-remote .tv-primary:disabled{opacity:.35}
 @media(max-width:700px){.tv-remote .tv-back-to-app span{display:none}.tv-remote .tv-back-to-app{min-width:42px;padding:0;justify-content:center}}
 </style>
+<script>
+/* Barra de play oculta jogando: observa o iframe do sphere.game
+   (mesma origem). Quando a tela do jogo abre — Abrir a Porta,
+   Continuar, história própria — marca sphere-game-playing e o CSS
+   acima esconde o player; voltando à tela inicial/editor ou saindo
+   da aba Game, a barra volta. Dentro do jogo, o respiro do campo
+   de texto encolhe para só a navegação. */
+(function () {
+  var playing = false;
+  function setPlaying(next, doc) {
+    if (next !== playing) {
+      playing = next;
+      document.documentElement.classList.toggle('sphere-game-playing', next);
+    }
+    if (doc) doc.documentElement.classList.toggle('sphere-game-playing', next);
+  }
+  function check() {
+    var frame = document.querySelector('.game-page iframe');
+    if (!frame) { if (playing) setPlaying(false); return; }
+    try {
+      var doc = frame.contentDocument;
+      if (!doc || !doc.head) return;
+      if (!doc.getElementById('sphere-game-playing-style')) {
+        var style = doc.createElement('style');
+        style.id = 'sphere-game-playing-style';
+        style.textContent =
+          'html.sphere-game-playing .composer{padding-bottom:28px!important}' +
+          '@media(max-width:900px){html.sphere-game-playing .composer{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}}';
+        doc.head.appendChild(style);
+      }
+      var game = doc.getElementById('game');
+      setPlaying(!!game && !game.hidden, doc);
+    } catch (e) { /* sem acesso ao iframe: player fica como está */ }
+  }
+  setInterval(check, 250);
+  check();
+})();
+</script>
 </head>
   <body>
     <div id="root"></div>
