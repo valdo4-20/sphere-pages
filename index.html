@@ -796,7 +796,7 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
      prompt real quando o navegador oferece; sem prompt, ensina o
      caminho do menu. Some no app instalado; "agora não" vale 7 dias. */
   var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  if (standalone || !window.isSecureContext || window.top !== window.self) return;
+  if (standalone || !window.isSecureContext || window.top !== window.self || /SphereAndroid/.test(navigator.userAgent) || window.SphereAndroid) return;
   try {
     var dismissedAt = Number(window.localStorage.getItem('sphere.install-dismissed-at') || 0);
     if (Date.now() - dismissedAt < 7 * 24 * 60 * 60 * 1000) return;
@@ -850,5 +850,111 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
   <body>
     <div id="root"></div>
 
-  </body>
+  
+<script>/* sphere music sem game + app Android sem funcoes de navegador (2026-12-17).
+   O game/Eu lirico e so teste separado: nenhum botao dele vive no sphere.
+   Dentro do APK (SphereAndroid) nao existe "instalar pelo navegador":
+   o app ja esta instalado e usa as funcoes do Android. */
+(function () {
+  var isAndroidApp = /SphereAndroid/.test(navigator.userAgent) || !!window.SphereAndroid;
+  if (isAndroidApp) document.documentElement.classList.add('sphere-android-app');
+  var style = document.createElement('style');
+  style.textContent = [
+    'a[href*="#/game"],a[href$="/game"],a[href*="/game/"],.nav-link-game{display:none!important}',
+    '.sphere-android-app [data-sphere-install]{display:none!important}'
+  ].join('');
+  document.head.appendChild(style);
+  function txt(el){return (el.textContent||'').replace(/\s+/g,' ').trim();}
+  function clean(){
+    document.querySelectorAll('a,button').forEach(function(el){
+      var href = el.getAttribute && (el.getAttribute('href')||'');
+      var t = txt(el);
+      if (/(^|\/)game(\/|$|#)/.test(href) || href.indexOf('#/game')>-1 ||
+          t==='Game' || t==='Eu lírico' || t==='sphere.game' ||
+          (el.closest('nav,header') && /eu l[ií]rico|sphere\.game/i.test(t))) {
+        el.style.setProperty('display','none','important');
+        el.setAttribute('aria-hidden','true'); el.tabIndex=-1;
+      }
+      if (isAndroidApp && /instalar sphere|menu .*navegador|instalar app|adicionar à tela inicial/i.test(t)) {
+        var box = el.closest('section,details,div') || el;
+        // pilula flutuante ou bloco de instalacao das configuracoes
+        if (el.closest('details,section')) { el.style.setProperty('display','none','important'); }
+        else if (box && box !== document.body) box.remove();
+        else el.remove();
+      }
+    });
+    if (isAndroidApp) {
+      document.querySelectorAll('summary,h2,h3,strong,p,span,small').forEach(function(el){
+        var t=txt(el);
+        if (/^instala[cç][aã]o e armazenamento$/i.test(t)) el.textContent='Armazenamento';
+        if (/instalar (o )?(app|pelo navegador)|instale pelo navegador|adicionar à tela inicial/i.test(t) && el.children.length===0) {
+          var sec=el.closest('section'); if(sec && !sec.querySelector('input')) sec.style.setProperty('display','none','important');
+          else el.style.setProperty('display','none','important');
+        }
+      });
+    }
+    if (location.hash.indexOf('#/game')===0) location.hash='#/';
+  }
+  clean();
+  new MutationObserver(clean).observe(document.documentElement,{childList:true,subtree:true});
+  window.addEventListener('hashchange',clean);
+})();
+</script>
+
+<script>/* Funcoes Android listadas no APK (2026-12-17): nas Configuracoes,
+   dentro do app, uma secao Android lista o que o app faz no sistema. */
+(function(){
+  var isAndroidApp=/SphereAndroid/.test(navigator.userAgent)||!!window.SphereAndroid;
+  if(!isAndroidApp) return;
+  var items=[
+    ['Tela apagada','A musica continua tocando com a tela apagada ou outro app na frente.'],
+    ['Notificacao','"Tocando agora" na barra do Android enquanto toca.'],
+    ['Importar','Musicas e imagens pelo seletor de arquivos do Android.'],
+    ['Downloads','Imagem compartilhada salva na pasta Downloads.'],
+    ['Microfone','Identificar e busca por voz com a permissao do Android.'],
+    ['Compartilhar','Compartilhar pelo menu do Android.'],
+    ['Tela cheia','Video e descanso em tela cheia, girando com o tablet.'],
+    ['Voltar','Botao voltar do Android navega no sphere.'],
+    ['Sem zoom','Sem zoom de navegador quebrando a tela.'],
+    ['Internet','Se a conexao cair e voltar, o sphere se recupera sozinho.']
+  ];
+  function build(){
+    if(document.getElementById('sphere-android-functions')) return;
+    var anchor=null;
+    document.querySelectorAll('summary').forEach(function(el){
+      if(/armazenamento/i.test(el.textContent||'')) anchor=el.closest('details');
+    });
+    if(!anchor||!anchor.parentNode) return;
+    var sec=document.createElement('section');
+    sec.id='sphere-android-functions';
+    sec.setAttribute('style','margin:14px 0;padding:18px;border-radius:24px;border:1px solid rgb(255 255 255 / 12%);background:rgb(255 255 255 / 5%);color:inherit;font-family:Inter,system-ui,sans-serif');
+    var h=document.createElement('h3'); h.textContent='Android';
+    h.setAttribute('style','margin:0 0 4px;font-size:17px;font-weight:600');
+    sec.appendChild(h);
+    var sub=document.createElement('p'); sub.textContent='O que o sphere. faz no seu tablet.';
+    sub.setAttribute('style','margin:0 0 12px;opacity:.65;font-size:13px');
+    sec.appendChild(sub);
+    items.forEach(function(it){
+      var row=document.createElement('div');
+      row.setAttribute('style','display:flex;gap:12px;padding:9px 0;border-top:1px solid rgb(255 255 255 / 8%)');
+      var a=document.createElement('strong'); a.textContent=it[0];
+      a.setAttribute('style','flex:0 0 118px;font-size:14px;font-weight:600');
+      var b=document.createElement('span'); b.textContent=it[1];
+      b.setAttribute('style','font-size:14px;opacity:.8');
+      row.appendChild(a); row.appendChild(b); sec.appendChild(row);
+    });
+    var btn=document.createElement('button'); btn.type='button';
+    btn.textContent='Abrir ajustes do Android';
+    btn.setAttribute('style','margin-top:14px;border:0;border-radius:999px;padding:11px 18px;background:#f4f5f6;color:#111;font:inherit;font-size:14px;font-weight:600;cursor:pointer');
+    btn.addEventListener('click',function(){
+      if(window.SphereAndroid&&window.SphereAndroid.openAppSettings) window.SphereAndroid.openAppSettings();
+    });
+    sec.appendChild(btn);
+    anchor.parentNode.insertBefore(sec,anchor.nextSibling);
+  }
+  build();
+  new MutationObserver(build).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+</body>
 </html>
