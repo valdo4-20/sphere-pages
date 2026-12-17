@@ -17,8 +17,70 @@
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-hePW80VL.js">
     <link rel="modulepreload" crossorigin href="./assets/jsx-runtime-BNakU3Ej.js">
     <link rel="stylesheet" crossorigin href="./assets/index-B_tL6eEK.css">
-  </head>
+  <style>/* correções mobile descanso/horizontal (fonte: App.css) */
+/* Descanso no celular (horizontal): ícones dentro da barra e olho no topo.
+   O recolhimento do descanso imersivo desloca a nav para cima
+   (translateY(-10px), pensado para a barra do topo do PC); na dock de
+   baixo isso jogava os ícones para fora da pílula, sobre o player.
+   No celular a nav não se desloca: só some/aparece na opacidade. */
+@media (max-width: 900px) {
+  .app-shell.sphere-rest-immersive.is-fullscreen-idle .topbar > .nav-glass,
+  .app-shell.sphere-rest-immersive.is-fullscreen-idle .topbar > .search-box,
+  .app-shell.mobile-immersive.is-fullscreen-idle .topbar > .nav-glass,
+  .app-shell.mobile-immersive.is-fullscreen-idle .topbar > .search-box,
+  .app-shell.sphere-rest-immersive.is-fullscreen-idle .topbar > .mascot-brand {
+    transform: none;
+  }
+  /* Olho do descanso sempre no canto superior direito da tela,
+     nunca sobre a navegação de baixo. */
+  .app-shell:not(.pc-tv-fullscreen) > .topbar > .mobile-focus-toggle,
+  .app-shell:not(.pc-tv-fullscreen) > .topbar > .fullscreen-exit-toggle {
+    position: fixed !important;
+    top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+    right: calc(14px + env(safe-area-inset-right, 0px)) !important;
+    bottom: auto !important;
+    left: auto !important;
+    z-index: 220 !important;
+    transform: none !important;
+  }
+}
+
+/* Horizontal no celular: player e navegação empilhados sem sobreposição,
+   ícones centrados na pílula (altura fixa, sem deslocamento). */
+@media (orientation: landscape) and (max-width: 900px) and (max-height: 520px) {
+  .app-shell:not(.pc-tv-fullscreen) > .topbar {
+    align-items: center;
+    height: 56px;
+    padding: 4px 6px;
+    transform: none;
+  }
+  .app-shell:not(.pc-tv-fullscreen) > .topbar > .mascot-brand {
+    align-self: center;
+    margin: 0;
+  }
+  .app-shell:not(.pc-tv-fullscreen) > .topbar > .nav-glass {
+    align-self: center;
+    align-items: center;
+    height: 48px;
+    padding: 4px;
+    transform: none;
+  }
+  .app-shell:not(.pc-tv-fullscreen) > .topbar > .nav-glass .nav-link {
+    align-self: center;
+    height: 40px;
+    min-height: 40px;
+    transform: none;
+  }
+  .app-shell:not(.pc-tv-fullscreen) > .topbar > .nav-glass .nav-link > span { display: none; }
+  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive) > .player-wrap {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+}
+
+</style>
+</head>
   <body>
-    <div id="root"></div>
+    <div id="root"></div>
+
   </body>
 </html>
