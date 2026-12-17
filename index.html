@@ -308,10 +308,19 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
   body .settings-disclosure { max-width: 100% !important; min-width: 0 !important; }
 }
 </style>
-<script>/* Rádio pessoal não dava play no iPhone: a API do YouTube só carregava
-   depois do toque e o iOS bloqueava o autoplay. Aqui a API é aquecida na
-   abertura e, ao tocar numa rádio pessoal, o play é reenviado ao player
-   até ele aceitar (dentro da janela do gesto). Fonte: RadioContext.tsx. */
+<style>/* Player do YouTube da rádio pessoal: 200x200 é o viewport mínimo
+   que o YouTube exige; no host de 2x2 o iPhone ficava em buffering para
+   sempre. Invisível na prática, sem vídeo na experiência. Fonte: radio.css. */
+.sradio-yt-host { width: 200px !important; height: 200px !important; opacity: 0.01 !important; }
+.sradio-yt-host iframe { width: 200px !important; height: 200px !important; opacity: 0.01 !important; }
+</style>
+<script>/* Rádio pessoal só carregando no iPhone: a API do YouTube só carregava
+   depois do toque e o iOS bloqueava o autoplay; e o host de 2x2 ficava
+   abaixo do viewport mínimo do player. Aqui a API é aquecida na abertura,
+   o play é enviado já no toque e reenviado até o player aceitar, e ao
+   desbloquear a tela ele retoma se estava tocando (o iOS pausa o YouTube
+   ao bloquear; estações e áudio direto seguem com a tela bloqueada).
+   Fonte: RadioContext.tsx. */
 (function () {
   if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
     var api = document.createElement('script');
@@ -320,26 +329,57 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
     document.head.appendChild(api);
   }
   var timer = null;
+  var ytPlaying = false;
+  function frame() { return document.querySelector('.sradio-yt-host iframe'); }
+  function sendPlay() {
+    var f = frame();
+    if (f && f.contentWindow) {
+      f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), 'https://www.youtube.com');
+    }
+  }
   function stopRetry() { if (timer) { clearInterval(timer); timer = null; } }
   function startRetry() {
     stopRetry();
-    var until = Date.now() + 12000;
+    sendPlay();
+    var until = Date.now() + 20000;
     timer = setInterval(function () {
-      if (Date.now() > until) { stopRetry(); return; }
-      var frame = document.querySelector('.sradio-yt-host iframe');
-      if (frame && frame.contentWindow) {
-        frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), 'https://www.youtube.com');
-      }
-    }, 400);
+      if (Date.now() > until || ytPlaying) { stopRetry(); return; }
+      sendPlay();
+    }, 600);
   }
+  window.addEventListener('message', function (event) {
+    if (event.origin !== 'https://www.youtube.com') return;
+    try {
+      var data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+      if (data && data.event === 'onStateChange') ytPlaying = data.info === 1;
+      if (data && data.event === 'infoDelivery' && data.info && typeof data.info.playerState === 'number') {
+        ytPlaying = data.info.playerState === 1;
+      }
+    } catch (e) { /* mensagem de outro player */ }
+  });
+  var wasPlayingBeforeHidden = false;
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      wasPlayingBeforeHidden = ytPlaying;
+      return;
+    }
+    if (wasPlayingBeforeHidden && frame()) startRetry();
+    wasPlayingBeforeHidden = false;
+  });
   document.addEventListener('click', function (event) {
     var btn = event.target && event.target.closest ? event.target.closest('button') : null;
     if (!btn) return;
     var label = btn.getAttribute('aria-label') || '';
     if (/^Pausar/.test(label)) { stopRetry(); return; }
     if (/^(Ouvir|Tocar) /.test(label)) {
-      /* Rádio pessoal se reconhece pelo subtítulo de links; estação cancela. */
-      if (/\blinks?\b[^]*?(sequência|aleatório)/.test(btn.textContent || '')) startRetry();
+      /* Rádio pessoal: subtítulo de links, ou card na seção Minhas
+         (quando já é a atual, o subtítulo vira o título da música).
+         Estação cancela, para não ressuscitar o YouTube por cima dela. */
+      var section = btn.closest('section');
+      var heading = section ? (section.querySelector('h1,h2,h3') || {}).textContent || '' : '';
+      var personal = /\blinks?\b[^]*?(sequência|aleatório)/.test(btn.textContent || '')
+        || /minhas|pessoais/i.test(heading);
+      if (personal) startRetry();
       else stopRetry();
     }
   }, true);
