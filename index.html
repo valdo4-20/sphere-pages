@@ -1096,8 +1096,11 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
 <style id="sphere-nav-mobile-fix">
 /* Logo nova menor na navegacao mobile + iPhone deitado sem sobreposicao (2026-12-18). Fonte: App.css */
 @media (max-width:900px){
- .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar>.mascot-brand{flex:0 0 32px!important;width:32px!important;height:32px!important}
- .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar>.mascot-brand .mascot-mark{width:30px!important;height:30px!important;transform:none!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar:not(.nav-collapsed)>.mascot-brand{flex:0 0 32px!important;width:32px!important;height:32px!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar:not(.nav-collapsed)>.mascot-brand .mascot-mark{width:30px!important;height:30px!important;transform:none!important}
+ /* Recolhido: a marca nao ocupa espaco; com 32px ela empurrava o circulo
+    do Inicio para tras do player compacto (print 2026-12-18 08:40). */
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar.nav-collapsed>.mascot-brand{flex:0 0 0!important;width:0!important;min-width:0!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important}
 }
 @media (orientation:landscape) and (max-width:900px) and (max-height:520px){
  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar{width:min(calc(100vw - 20px),760px)!important;height:52px!important;bottom:calc(4px + env(safe-area-inset-bottom))!important;gap:6px!important;padding:4px 6px!important}
@@ -1151,7 +1154,7 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
 /* Barra de play parada no meio da tela no iPhone (2026-12-18): dock
    ancorada pelo topo na altura visual real, nao em bottom. Fonte: App.css */
 @media (max-width:900px){
- .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive):not(.rest-mode)>.topbar{bottom:auto!important;top:calc(var(--sphere-vvt,0px) + var(--sphere-vvh,100dvh) - 61px - env(safe-area-inset-bottom))!important;transform:translateZ(0)}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive):not(.rest-mode)>.topbar{bottom:auto!important;top:calc(var(--sphere-vvt,0px) + var(--sphere-vvh,100dvh) - 61px - env(safe-area-inset-bottom))!important}
  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive):not(.rest-mode)>.player-wrap:not(:has(.player-bar.mobile-expanded)){bottom:auto!important;top:calc(var(--sphere-vvt,0px) + var(--sphere-vvh,100dvh) - 68px - env(safe-area-inset-bottom))!important;transform:translateY(-100%);transition:top 420ms cubic-bezier(.22,.61,.36,1),padding 420ms cubic-bezier(.22,.61,.36,1)}
  .app-shell:has(>.topbar>.search-box:focus-within):not(.pc-tv-fullscreen):not(.mobile-immersive):not(.rest-mode)>.player-wrap:not(:has(.player-bar.mobile-expanded)){top:calc(var(--sphere-vvt,0px) + var(--sphere-vvh,100dvh) - 118px - env(safe-area-inset-bottom))!important}
 }
