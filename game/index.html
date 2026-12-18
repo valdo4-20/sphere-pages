@@ -555,6 +555,27 @@ body.aura-off .door-mark{filter:none}
   .send-btn{width:38px;height:38px}
 }
 
+
+/* Sem retângulo preto: a AURA preenche a tela inteira, contínua atrás
+   da história, das opções e do campo — nada de centro preto com faixas
+   roxas só nas laterais, e nenhum fundo na coluna. */
+.game,.story,.composer,.options,.turn,.narrative{background:transparent!important;box-shadow:none!important}
+.ambience{background:
+  radial-gradient(95% 62% at 50% 30%,rgb(var(--aura-cena)/.34),transparent 78%),
+  radial-gradient(90% 55% at 50% 92%,rgb(var(--aura-cena-2)/.30),transparent 80%)}
+.aura-cena{background:
+  radial-gradient(92% 58% at 50% 26%,rgb(var(--aura-cena)/.85),transparent 80%),
+  radial-gradient(88% 52% at 50% 82%,rgb(var(--aura-cena-2)/.62),transparent 82%),
+  radial-gradient(70% 46% at 12% 58%,rgb(var(--aura-cena-2)/.42),transparent 80%),
+  radial-gradient(70% 46% at 88% 58%,rgb(var(--aura-cena)/.42),transparent 80%)}
+.aura-tensao{background:radial-gradient(125% 95% at 50% 50%,transparent 28%,rgb(191 90 242/.34) 72%,rgb(255 55 95/.55) 100%)}
+.aura-vida{background:radial-gradient(125% 95% at 50% 50%,transparent 30%,rgb(255 45 85/.42) 76%,rgb(190 10 45/.68) 100%)}
+
+/* Fundo todo preto: sem AURA nas laterais, sem retângulo — preto
+   contínuo atrás da história, das opções e do campo. */
+html,body{background:#000!important}
+.ambience,.aura,.aura-flash{display:none!important}
+.game,.story,.composer,.options,.turn,.narrative{background:transparent!important;box-shadow:none!important}
 </style>
     <style>
 /* Tela de permissões da família sphere — preto puro, logo respirando,
