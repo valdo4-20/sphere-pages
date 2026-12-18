@@ -71,7 +71,7 @@ button:disabled{opacity:.45;cursor:default}
 .brand-text{display:flex;flex-direction:column;line-height:1.15}
 .brand-text strong{font-size:20px}
 .brand-text span{font-size:12px;color:var(--muted)}
-.genre-pill{flex:none;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:7px 13px}
+.genre-pill{flex:0 1 auto;max-width:min(42vw,320px);overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.2;font-size:13px;color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:18px;padding:7px 13px}
 .status{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;padding:12px 0 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .stat-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
 .stat-name{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
@@ -164,6 +164,7 @@ button:disabled{opacity:.45;cursor:default}
 .turn .changes span{animation:pop .4s ease both}
 @keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
 .option-btn{animation:rise .45s ease both}
+.option-btn.no-rise{animation:none}
 .option-btn:hover{background:rgba(255,255,255,.11);transform:translateY(-1px)}
 .genre-pill.pulse{animation:pillPulse .6s ease}
 @keyframes pillPulse{0%{transform:scale(1)}35%{transform:scale(1.09);background:rgba(255,255,255,.2)}100%{transform:scale(1)}}
@@ -490,10 +491,10 @@ body.aura-off .door-mark{filter:none}
   .brand{gap:8px}
   .brand-mark{width:28px;height:28px}
   .brand-text strong{font-size:16px}
-  .genre-pill{max-width:36vw;font-size:12px;padding:6px 10px}
+  .genre-pill{max-width:min(46vw,190px);font-size:12px;line-height:1.15;padding:6px 10px}
   /* Vida e Tensão lado a lado, Energia inteira embaixo: 3 barras
      apertadas numa linha só ficavam ilegíveis no celular. */
-  .status{grid-template-columns:1fr 1fr !important;gap:14px 20px;padding:14px 0}
+  .status{grid-template-columns:1fr 1fr !important;gap:10px 20px;padding:10px 0 8px}
   .energy-stat{grid-column:1/-1 !important}
   .stat-name{font-size:13px;gap:5px}
   .stat-name svg{width:15px;height:15px}
@@ -507,11 +508,13 @@ body.aura-off .door-mark{filter:none}
   /* Embutido no sphere a navegação do celular fica embaixo: nada de
      reservar 80px no topo, o jogo começa logo abaixo da status bar. */
   .game{padding-top:calc(8px + env(safe-area-inset-top)) !important}
-  .story{padding:14px 2px 10px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent)}
+  /* A história é o foco: opções rolam por dentro com teto de altura,
+     em vez de espremer a narrativa em poucas linhas cortadas. */
+  .story{flex:1 1 auto;min-height:0;padding:16px 2px 28px;scroll-padding-block:16px 28px;overscroll-behavior:contain;-webkit-mask-image:none;mask-image:none}
   .turn .narrative p{font-size:16.5px;line-height:1.55}
   .composer{padding-top:8px}
-  .options{max-height:none;overflow:visible;gap:7px;margin-bottom:8px}
-  .options.many{max-height:min(26dvh,200px);overflow-y:auto;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent)}
+  .options{max-height:min(25dvh,205px);overflow-y:auto;overscroll-behavior:contain;gap:7px;margin-bottom:8px;padding:2px 2px 6px}
+  .options.many{max-height:min(22dvh,180px);overflow-y:auto;-webkit-mask-image:none;mask-image:none}
   .option-btn{padding:10px 13px;font-size:14.5px;line-height:1.35;border-radius:15px}
   .more-options-btn{margin-bottom:8px;padding:6px 16px;font-size:13px}
 }
@@ -1655,7 +1658,15 @@ window.SPHERE_GAME_CONFIG = {
     ['Voltar três passos e observar', 'Tocar a parede mais próxima', 'Prender a respiração e contar até dez']
   ];
   function demoMoreOptions(state) {
-    return pick(EXTRA_OPTIONS, state.turno + state.opcoes.length).slice();
+    var current = state.opcoes || [];
+    var unused = [];
+    EXTRA_OPTIONS.forEach(function (group) {
+      group.forEach(function (option) {
+        if (current.indexOf(option) === -1) unused.push(option);
+      });
+    });
+    var start = unused.length ? (state.turno + current.length) % unused.length : 0;
+    return unused.slice(start).concat(unused.slice(0, start)).slice(0, 3);
   }
 
   var api = { demoTurn: demoTurn, demoMoreOptions: demoMoreOptions };
@@ -2292,6 +2303,7 @@ window.SPHERE_GAME_CONFIG = {
     lastVida = state.vida;
     els.turnLabel.textContent = 'Turno ' + state.turno + (state.modo === 'demo' ? ' · demo' : state.modo === 'custom' ? ' · sua história' : '');
     els.genrePill.textContent = state.generoAtual;
+    els.genrePill.title = state.generoAtual;
     tweenNumber(els.vidaValue, state.vida);
     els.vidaBar.style.width = state.vida + '%';
     els.vidaBarWrap.setAttribute('aria-valuenow', state.vida);
@@ -2338,17 +2350,26 @@ window.SPHERE_GAME_CONFIG = {
     updateAura();
   }
 
+  var renderedOptions = [];
   function renderOptions() {
+    /* +3 acumula: opções antigas ficam onde estão, sem reanimar nem
+       sumir da área rolável; só as novas entram com animação. */
+    var scrollTop = els.options.scrollTop;
+    var common = 0;
+    while (common < renderedOptions.length && common < state.opcoes.length &&
+           renderedOptions[common] === state.opcoes[common]) common++;
+    var firstNew = common > 0 ? common : 0;
     els.options.innerHTML = '';
     els.options.classList.toggle('many', state.opcoes.length > 3);
     els.moreOptionsBtn.hidden = state.modo === 'custom' || state.gameOver || !state.opcoes.length || state.opcoes.length >= 9;
     els.moreOptionsBtn.disabled = busy;
+    renderedOptions = state.opcoes.slice();
     if (state.gameOver) return;
     state.opcoes.forEach(function (opcao, index) {
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'option-btn';
-      btn.style.animationDelay = (index * 0.08) + 's';
+      btn.className = 'option-btn' + (index < firstNew ? ' no-rise' : '');
+      btn.style.animationDelay = (Math.max(0, index - firstNew) * 0.08) + 's';
       btn.disabled = busy;
       var num = document.createElement('span');
       num.className = 'num';
@@ -2360,6 +2381,7 @@ window.SPHERE_GAME_CONFIG = {
       btn.addEventListener('click', function () { Sound.play('click'); playTurn(opcao, false); });
       els.options.appendChild(btn);
     });
+    els.options.scrollTop = common > 0 ? scrollTop : 0;
   }
 
   function appendTurn(entry) {
@@ -2404,7 +2426,14 @@ window.SPHERE_GAME_CONFIG = {
 
   function scrollStoryToEnd(smooth) {
     requestAnimationFrame(function () {
-      els.story.scrollTo({ top: els.story.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+      var turns = els.story.querySelectorAll('.turn');
+      var last = turns.length ? turns[turns.length - 1] : null;
+      /* Turno mais alto que a área visível abre pelo começo, para a
+         primeira linha não nascer cortada no topo. */
+      var top = last && last.offsetHeight > els.story.clientHeight
+        ? Math.max(0, last.offsetTop - 14)
+        : els.story.scrollHeight;
+      els.story.scrollTo({ top: top, behavior: smooth ? 'smooth' : 'auto' });
     });
   }
 
@@ -2951,6 +2980,7 @@ window.SPHERE_GAME_CONFIG = {
         opcoesAtuais: state.opcoes.slice()
       });
     }
+    var oldCount = state.opcoes.length;
     request.then(function (novas) {
       var added = 0;
       (novas || []).forEach(function (opcao) {
@@ -2966,6 +2996,19 @@ window.SPHERE_GAME_CONFIG = {
       if (!added) throw new Error('O Eu lírico não achou caminhos novos agora. Tente de novo.');
       State.saveGame(localStorage, state, log);
       setBusy(false);
+      /* Mostra a emenda: última opção antiga e primeira nova juntas,
+         deixando claro que acumulou em vez de trocar. */
+      requestAnimationFrame(function () {
+        var buttons = els.options.querySelectorAll('.option-btn');
+        var firstNewBtn = buttons[oldCount];
+        var lastOldBtn = buttons[oldCount - 1];
+        if (firstNewBtn && lastOldBtn) {
+          els.options.scrollTo({
+            top: Math.max(0, lastOldBtn.offsetTop - 2),
+            behavior: 'smooth'
+          });
+        }
+      });
     }).catch(function (error) {
       refundEnergy();
       Sound.play('error');
