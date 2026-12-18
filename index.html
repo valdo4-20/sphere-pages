@@ -855,6 +855,15 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
 @media (max-width:640px){.profile-gate-brand{top:max(20px,env(safe-area-inset-top))!important}}
 @media (prefers-reduced-motion:reduce){.profile-gate-brand img{animation:none!important}}
 </style>
+<style id="sphere-radio-tabs-fix">/* Barra Descobrir/Favoritas/Recentes/Minhas (2026-12-18): a camada
+   mobile zera min-width de tudo e os botoes encolhiam abaixo do texto
+   ("Descobri" cortado). Botao nao encolhe; no celular o respiro lateral
+   menor faz os quatro caberem inteiros em 375px, e em tela mais estreita
+   a barra rola em vez de cortar. Fonte: radio.css igual. */
+.sradio-tabs button{flex:none}
+@media (max-width:720px){.sradio-tabs{width:100%}.sradio-tabs button{flex:1 0 auto;padding:8px 4px;font-size:13px}}
+@media (max-width:380px){.sradio-tabs{gap:2px}.sradio-tabs button{padding:8px 2px;font-size:12.5px}}
+</style>
 </head>
   <body>
     <div id="root"></div>
