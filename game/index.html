@@ -576,6 +576,47 @@ body.aura-off .door-mark{filter:none}
 html,body{background:#000!important}
 .ambience,.aura,.aura-flash{display:none!important}
 .game,.story,.composer,.options,.turn,.narrative{background:transparent!important;box-shadow:none!important}
+
+/* Celular sem zoom quebrado: nada empurra a página para fora da tela.
+   A fileira de itens da mochila era a culpada — itens longos sem quebra
+   alargavam a grade e o iPhone mostrava tudo cortado/deslocado. Agora a
+   barra tem só o botão da mochila; os itens vivem dentro dela. */
+html,body{max-width:100%;overflow-x:clip!important}
+body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.game,.welcome,.editor{width:100%;max-width:min(var(--max),100vw);overflow-x:clip}
+.status{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+.status>*,.topbar>*,.composer>*,.options>*,.stat,.inventory,.memory-row{min-width:0}
+img,svg,video,iframe{max-width:100%}
+input,select,textarea{font-size:16px}
+.turn .narrative p,.option-btn,.genre-pill{overflow-wrap:break-word}
+@media (max-width:560px){
+  .status{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+}
+/* Mochila: botão na barra, itens dentro, com animação de abrir e sair */
+.backpack-btn{display:inline-flex;align-items:center;gap:7px;max-width:100%;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);border-radius:999px;padding:6px 13px 6px 11px;font-size:13px;font-weight:500;transition:background .15s ease,transform .15s ease}
+.backpack-btn:hover{background:rgba(255,255,255,.13)}
+.backpack-btn:active{transform:scale(.96)}
+.backpack-btn svg{width:16px;height:16px;flex:none;transform-origin:50% 20%}
+.backpack-count{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#fff;color:#000;font-size:12px;font-weight:700;display:grid;place-items:center}
+.backpack-count.pop{animation:pop .45s ease both}
+.inventory.bounce .backpack-btn svg{animation:bagBounce .7s ease}
+.backpack-dialog{width:min(calc(100vw - 32px),420px);max-height:calc(var(--vvh,100dvh) - 48px);overflow-y:auto;scrollbar-width:none}
+.backpack-dialog::-webkit-scrollbar{display:none}
+.backpack-dialog[open]{animation:backpackIn .38s cubic-bezier(.22,1,.36,1) both}
+.backpack-dialog.closing{animation:backpackOut .26s ease both}
+@keyframes backpackIn{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes backpackOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(20px) scale(.97)}}
+.backpack-items{display:flex;flex-wrap:wrap;gap:8px}
+.backpack-items .item{font-size:14px;line-height:1.35;padding:8px 14px;overflow-wrap:anywhere;animation:itemEnter .45s cubic-bezier(.22,1,.36,1) both}
+.backpack-items .item.new{animation:itemEnter .55s cubic-bezier(.22,1,.36,1) both;box-shadow:0 0 0 1px rgba(255,214,10,.55),0 0 16px rgba(255,214,10,.25)}
+@keyframes itemEnter{from{opacity:0;transform:translateY(12px) scale(.88)}60%{opacity:1;transform:translateY(-2px) scale(1.04)}to{opacity:1;transform:none}}
+.backpack-items .inventory-empty{font-size:14px;color:var(--muted);padding:6px 2px}
+/* Item ganho voando para dentro da mochila */
+.item-fly{position:fixed;z-index:90;pointer-events:none;font-size:13px;font-weight:600;background:#fff;color:#000;border-radius:999px;padding:7px 14px;box-shadow:0 10px 30px rgba(0,0,0,.55);white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){
+  .backpack-dialog[open],.backpack-dialog.closing,.backpack-items .item{animation:none!important}
+}
+
 </style>
     <style>
 /* Tela de permissões da família sphere — preto puro, logo respirando,
@@ -922,13 +963,22 @@ html,body{background:#000!important}
         <div class="bar energy" role="progressbar" aria-label="Energia" aria-valuemin="0" aria-valuemax="20" aria-valuenow="20" id="energia-bar-wrap"><span id="energia-bar"></span></div>
         <p id="energia-timer" class="energia-timer"></p>
       </div>
-      <div class="inventory" aria-label="Inventário">
-        <span class="stat-name">
+      <div class="inventory">
+        <button id="backpack-btn" class="backpack-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Abrir mochila">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8Z" stroke="currentColor" stroke-width="1.8"/><path d="M6 12h12M10 21v-4h4v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          Mochila
-        </span>
-        <div id="inventory-list" class="inventory-list"><span class="inventory-empty">vazia</span></div>
+          <span>Mochila</span>
+          <span id="backpack-count" class="backpack-count" hidden>0</span>
+        </button>
       </div>
+      <dialog id="backpack-dialog" class="sheet backpack-dialog" aria-labelledby="backpack-title">
+        <div class="sheet-head">
+          <h2 id="backpack-title">Mochila</h2>
+          <button id="backpack-close" class="icon-btn" type="button" aria-label="Fechar mochila">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div id="inventory-list" class="inventory-list backpack-items"><span class="inventory-empty">Sua mochila está vazia.</span></div>
+      </dialog>
       <div class="memory-row" id="memory-row" hidden>
         <button id="memory-toggle" class="memory-toggle" type="button" aria-expanded="false">Até aqui</button>
         <p id="memory-text" class="memory-text" hidden></p>
@@ -2132,6 +2182,8 @@ window.SPHERE_GAME_CONFIG = {
     energiaValue: $('energia-value'), energiaBar: $('energia-bar'),
     energiaBarWrap: $('energia-bar-wrap'), energiaTimer: $('energia-timer'),
     inventoryList: $('inventory-list'), memoryRow: $('memory-row'),
+    backpackBtn: $('backpack-btn'), backpackCount: $('backpack-count'),
+    backpackDialog: $('backpack-dialog'), backpackClose: $('backpack-close'),
     memoryToggle: $('memory-toggle'), memoryText: $('memory-text'), story: $('story'),
     errorBanner: $('error-banner'), errorText: $('error-text'),
     retryBtn: $('retry-btn'), errorSettingsBtn: $('error-settings-btn'),
@@ -2356,6 +2408,67 @@ window.SPHERE_GAME_CONFIG = {
 
   var lastGenre = '';
   var lastInventory = [];
+  var inventoryPrimed = false;
+
+  /* Item ganho voa da história até o botão da mochila e entra nela:
+     a mochila balança e a contagem pulsa quando ele pousa. */
+  function flyItemToBackpack(item, delay) {
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var inventoryEl = els.backpackBtn.closest('.inventory');
+    function land() {
+      if (inventoryEl) {
+        inventoryEl.classList.remove('bounce');
+        void inventoryEl.offsetWidth;
+        inventoryEl.classList.add('bounce');
+      }
+      els.backpackCount.classList.remove('pop');
+      void els.backpackCount.offsetWidth;
+      els.backpackCount.classList.add('pop');
+    }
+    if (reduce || !els.backpackBtn.animate) { land(); return; }
+    var target = els.backpackBtn.getBoundingClientRect();
+    var storyRect = els.story.getBoundingClientRect();
+    var fly = document.createElement('span');
+    fly.className = 'item-fly';
+    fly.textContent = item;
+    document.body.appendChild(fly);
+    var startX = storyRect.left + storyRect.width / 2 - fly.offsetWidth / 2;
+    var startY = Math.min(storyRect.bottom - 70, window.innerHeight - 150);
+    fly.style.left = startX + 'px';
+    fly.style.top = startY + 'px';
+    var dx = target.left + target.width / 2 - (startX + fly.offsetWidth / 2);
+    var dy = target.top + target.height / 2 - (startY + fly.offsetHeight / 2);
+    var anim = fly.animate([
+      { transform: 'translate(0,0) scale(1)', opacity: 0 },
+      { transform: 'translate(0,-14px) scale(1.06)', opacity: 1, offset: 0.18 },
+      { transform: 'translate(' + dx * 0.55 + 'px,' + (dy * 0.55 - 34) + 'px) scale(.92)', opacity: 1, offset: 0.62 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.45)', opacity: 0.25 }
+    ], { duration: 820, delay: delay || 0, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+    anim.onfinish = function () { fly.remove(); land(); };
+    anim.oncancel = function () { fly.remove(); };
+  }
+
+  /* Mochila abre e sai com animação; tocar fora ou Esc também fecha. */
+  var backpackClosing = false;
+  function openBackpack() {
+    if (els.backpackDialog.open) return;
+    backpackClosing = false;
+    els.backpackDialog.classList.remove('closing');
+    els.backpackDialog.showModal();
+    els.backpackBtn.setAttribute('aria-expanded', 'true');
+    Sound.play('click');
+  }
+  function closeBackpack() {
+    if (!els.backpackDialog.open || backpackClosing) return;
+    backpackClosing = true;
+    els.backpackDialog.classList.add('closing');
+    els.backpackBtn.setAttribute('aria-expanded', 'false');
+    setTimeout(function () {
+      els.backpackDialog.classList.remove('closing');
+      if (els.backpackDialog.open) els.backpackDialog.close();
+      backpackClosing = false;
+    }, 250);
+  }
   var lastVida = 100;
   function renderStatus() {
     if (lastGenre && state.generoAtual !== lastGenre) {
@@ -2388,32 +2501,34 @@ window.SPHERE_GAME_CONFIG = {
     var vidaStatEl = els.vidaBarWrap.closest('.stat');
     if (vidaStatEl) vidaStatEl.classList.toggle('low-life', state.vida <= 25 && state.vida > 0);
 
+    /* Mochila: a barra mostra só o botão com a contagem; os itens
+       ficam dentro dela, sem empurrar a tela para fora no celular. */
+    var newItems = [];
     els.inventoryList.innerHTML = '';
     if (!state.inventario.length) {
       var empty = document.createElement('span');
       empty.className = 'inventory-empty';
-      empty.textContent = 'vazia';
+      empty.textContent = 'Sua mochila está vazia.';
       els.inventoryList.appendChild(empty);
     } else {
-      var gainedItem = false;
       state.inventario.forEach(function (item, index) {
-        var isNew = lastInventory.indexOf(item) === -1;
-        if (isNew) gainedItem = true;
+        var isNew = inventoryPrimed && lastInventory.indexOf(item) === -1;
+        if (isNew) newItems.push(item);
         var chip = document.createElement('span');
         chip.className = 'item' + (isNew ? ' new' : '');
         chip.style.animationDelay = (index * 0.06) + 's';
         chip.textContent = item;
         els.inventoryList.appendChild(chip);
       });
-      if (gainedItem && lastInventory.length) {
-        var inventoryEl = els.inventoryList.closest('.inventory');
-        if (inventoryEl) {
-          inventoryEl.classList.remove('bounce');
-          void inventoryEl.offsetWidth;
-          inventoryEl.classList.add('bounce');
-        }
-      }
     }
+    els.backpackCount.hidden = !state.inventario.length;
+    els.backpackCount.textContent = state.inventario.length;
+    els.backpackBtn.setAttribute('aria-label',
+      'Abrir mochila' + (state.inventario.length ? ' (' + state.inventario.length + (state.inventario.length === 1 ? ' item' : ' itens') + ')' : ' (vazia)'));
+    if (newItems.length) {
+      newItems.forEach(function (item, index) { flyItemToBackpack(item, index * 160); });
+    }
+    inventoryPrimed = true;
     lastInventory = state.inventario.slice();
     rotateHints();
     renderEnergy();
@@ -2942,6 +3057,16 @@ window.SPHERE_GAME_CONFIG = {
     });
   }
   bindToggle(els.settingsToggleKey, els.settingsKey);
+
+  els.backpackBtn.addEventListener('click', openBackpack);
+  els.backpackClose.addEventListener('click', closeBackpack);
+  els.backpackDialog.addEventListener('click', function (event) {
+    if (event.target === els.backpackDialog) closeBackpack();
+  });
+  els.backpackDialog.addEventListener('cancel', function (event) {
+    event.preventDefault();
+    closeBackpack();
+  });
 
   els.memoryToggle.addEventListener('click', function () {
     var open = els.memoryText.hidden;
