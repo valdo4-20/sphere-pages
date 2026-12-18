@@ -960,6 +960,9 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
 .sradio-live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#ff453a;box-shadow:0 0 0 0 rgba(255,69,58,.55);animation:sradio-live-pulse 1.8s ease-out infinite}
 @keyframes sradio-live-pulse{70%{box-shadow:0 0 0 7px rgba(255,69,58,0)}100%{box-shadow:0 0 0 0 rgba(255,69,58,0)}}
 @media (prefers-reduced-motion:reduce){.sradio-live-dot{animation:none}}
+/* Halo do pulso cortado pelo overflow do subtitulo (elipse): respiro
+   interno compensado por margem negativa, ponto/texto no mesmo lugar. */
+.sradio-player-copy small{padding:7px 0 7px 7px;margin:-7px 0 -7px -7px}
 </style>
 <script>
 /* sphere-ad-aviso: anuncio AVISA na tela — "Anuncio / intervalo da
@@ -1042,12 +1045,22 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
     document.querySelectorAll('.sradio-player-copy small').forEach(function(small){
       var player=small.closest('.sradio-player');
       var personal=player&&player.querySelector('[aria-label="Aleatório da rádio pessoal"]');
-      var dot=small.querySelector('.sradio-live-dot');
-      if(personal){ if(dot) dot.remove(); return; }
-      if(!dot){
-        dot=document.createElement('span');
+      var dots=Array.prototype.slice.call(small.querySelectorAll('.sradio-live-dot'));
+      if(personal){ dots.forEach(function(dot){ dot.remove(); }); return; }
+      if(dots.length>1){
+        /* A camada pode injetar antes de o React renderizar o ponto da
+           estacao; quando os dois coexistem, fica so o do app. Em DOM
+           antigo sem marca, o injetado vinha antes do ponto do React. */
+        var appDots=dots.filter(function(dot){ return !dot.hasAttribute('data-sphere-live-dot-injected'); });
+        var keep=appDots.length?appDots[appDots.length-1]:dots[0];
+        dots.forEach(function(dot){ if(dot!==keep) dot.remove(); });
+        return;
+      }
+      if(!dots.length){
+        var dot=document.createElement('span');
         dot.className='sradio-live-dot';
         dot.setAttribute('aria-label','Ao vivo');
+        dot.setAttribute('data-sphere-live-dot-injected','1');
         small.insertBefore(dot,small.firstChild);
       }
     });
