@@ -1188,5 +1188,27 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
  document.addEventListener('focusout',soon);
 })();
 </script>
+<style id="sphere-dock-collapsed-fix">
+/* Barra recolhida no iPhone (2026-12-18, provado em harness 375x812):
+   a pilula compacta tinha 62px de altura e respiro de so 4px do
+   circulo do Inicio (20..60 contra pilula em 64), encostando nele ao
+   descer; o nome da estacao ficava espremido ate sumir. Geometria
+   fixa e simetrica: circulos 42px a 10px das bordas, pilula de 56px
+   com 8px de respiro dos dois lados, mesma linha da dock. */
+@media (max-width:900px){
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar.nav-collapsed{left:0!important;right:0!important;width:100%!important;max-width:none!important;height:56px!important;padding:0!important;gap:0!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar.nav-collapsed>.mascot-brand{display:none!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar.nav-collapsed>.nav-glass{height:56px!important;align-items:center!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar.nav-collapsed>.nav-glass .nav-link:first-child{flex:0 0 42px!important;width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;margin:0 0 0 8px!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive):has(>.topbar.nav-collapsed)>.player-wrap{padding:0 60px!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive):has(>.topbar.nav-collapsed) .sradio-player-wrap.scroll-compact{width:100%!important;height:56px!important;padding:0 12px!important;box-sizing:border-box!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive):has(>.topbar.nav-collapsed) .sradio-player-wrap.scroll-compact .sradio-player{height:56px!important;padding:0!important;gap:8px!important;box-sizing:border-box!important}
+ .sradio-player-wrap.scroll-compact .sradio-player-copy{display:none!important}
+ .sradio-player-wrap.scroll-compact .sradio-player-art{width:36px!important;height:36px!important;flex:0 0 36px!important}
+ .sradio-player-wrap.scroll-compact .sradio-play{width:42px!important;height:42px!important;flex:0 0 42px!important}
+ .sradio-player-wrap.scroll-compact .sradio-icon{width:34px!important;height:34px!important;flex:0 0 34px!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive):has(>.topbar.nav-collapsed)>.player-wrap .player-bar.scroll-compact:not(.is-fullscreen){width:100%!important;min-height:56px!important}
+}
+</style>
 </body>
 </html>
