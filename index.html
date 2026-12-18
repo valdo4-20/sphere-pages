@@ -1093,5 +1093,97 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
   new MutationObserver(swap).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+<style id="sphere-nav-mobile-fix">
+/* Logo nova menor na navegacao mobile + iPhone deitado sem sobreposicao (2026-12-18). Fonte: App.css */
+@media (max-width:900px){
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar>.mascot-brand{flex:0 0 32px!important;width:32px!important;height:32px!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar>.mascot-brand .mascot-mark{width:30px!important;height:30px!important;transform:none!important}
+}
+@media (orientation:landscape) and (max-width:900px) and (max-height:520px){
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar{width:min(calc(100vw - 20px),760px)!important;height:52px!important;bottom:calc(4px + env(safe-area-inset-bottom))!important;gap:6px!important;padding:4px 6px!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar>.nav-glass{flex:1 1 auto!important;width:auto!important;min-width:0!important;max-width:none!important;height:44px!important;padding:3px!important;margin:0!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar>.nav-glass .nav-link{flex:1 1 0!important;min-width:0!important;height:36px!important;min-height:36px!important;padding-inline:2px!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar>.nav-glass .nav-link>span{display:none!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar>.search-box{position:absolute!important;right:calc(8px + env(safe-area-inset-right))!important;bottom:calc(100% + 8px)!important;top:auto!important;left:auto!important;width:40px!important;height:40px!important;flex:0 0 40px!important;transform:none!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar>.search-box:focus-within{width:min(260px,calc(100vw - 96px))!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.player-wrap{bottom:calc(60px + env(safe-area-inset-bottom))!important}
+ .content{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}
+}
+</style>
+<script id="sphere-music-styles-persist">
+/* Seus estilos musicais: escolhas guardadas neste aparelho, por perfil (2026-12-18).
+   O seletor salvava no perfil, mas as escolhas nao voltavam ao reabrir;
+   esta camada guarda cada toque e reaplica ao seletor aparecer. */
+(function(){
+ function key(){var p='default';try{p=localStorage.getItem('sphere.last-profile.v1')||'default'}catch(e){}return 'sphere.music-styles.v1.'+p}
+ function load(){try{var v=JSON.parse(localStorage.getItem(key())||'null');return Array.isArray(v)?v:null}catch(e){return null}}
+ function save(v){try{localStorage.setItem(key(),JSON.stringify(v))}catch(e){}}
+ function buttons(){return document.querySelectorAll('.music-preferences .onboarding-genres button')}
+ function apply(){
+   var bs=buttons(); if(!bs.length) return;
+   var stored=load();
+   if(stored===null){
+     var current=[].filter.call(bs,function(b){return b.getAttribute('aria-pressed')==='true'}).map(function(b){return b.textContent.trim()});
+     if(current.length) save(current);
+     return;
+   }
+   bs.forEach(function(b){
+     var on=stored.indexOf(b.textContent.trim())>=0;
+     if((b.getAttribute('aria-pressed')==='true')!==on) b.setAttribute('aria-pressed',on?'true':'false');
+   });
+ }
+ document.addEventListener('click',function(ev){
+   var b=ev.target.closest&&ev.target.closest('.music-preferences .onboarding-genres button');
+   if(!b) return;
+   var label=b.textContent.trim();
+   var stored=load();
+   if(stored===null) stored=[].filter.call(buttons(),function(x){return x.getAttribute('aria-pressed')==='true'}).map(function(x){return x.textContent.trim()});
+   var i=stored.indexOf(label);
+   if(i>=0) stored.splice(i,1); else stored.push(label);
+   save(stored);
+   setTimeout(apply,60); setTimeout(apply,400);
+ },true);
+ apply();
+ new MutationObserver(function(){apply()}).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+<style id="sphere-dock-vvh-fix">
+/* Barra de play parada no meio da tela no iPhone (2026-12-18): dock
+   ancorada pelo topo na altura visual real, nao em bottom. Fonte: App.css */
+@media (max-width:900px){
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive):not(.rest-mode)>.topbar{bottom:auto!important;top:calc(var(--sphere-vvt,0px) + var(--sphere-vvh,100dvh) - 61px - env(safe-area-inset-bottom))!important;transform:translateZ(0)}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive):not(.rest-mode)>.player-wrap:not(:has(.player-bar.mobile-expanded)){bottom:auto!important;top:calc(var(--sphere-vvt,0px) + var(--sphere-vvh,100dvh) - 68px - env(safe-area-inset-bottom))!important;transform:translateY(-100%);transition:top 420ms cubic-bezier(.22,.61,.36,1),padding 420ms cubic-bezier(.22,.61,.36,1)}
+ .app-shell:has(>.topbar>.search-box:focus-within):not(.pc-tv-fullscreen):not(.mobile-immersive):not(.rest-mode)>.player-wrap:not(:has(.player-bar.mobile-expanded)){top:calc(var(--sphere-vvt,0px) + var(--sphere-vvh,100dvh) - 118px - env(safe-area-inset-bottom))!important}
+}
+@media (orientation:landscape) and (max-width:900px) and (max-height:520px){
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive):not(.rest-mode)>.topbar{bottom:auto!important;top:calc(var(--sphere-vvt,0px) + var(--sphere-vvh,100dvh) - 56px - env(safe-area-inset-bottom))!important}
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive):not(.rest-mode)>.player-wrap:not(:has(.player-bar.mobile-expanded)){bottom:auto!important;top:calc(var(--sphere-vvt,0px) + var(--sphere-vvh,100dvh) - 60px - env(safe-area-inset-bottom))!important}
+}
+@media (max-width:900px){
+ .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive):not(.rest-mode):has(>.topbar.nav-collapsed)>.player-wrap:not(:has(.player-bar.mobile-expanded)){bottom:auto!important;top:calc(var(--sphere-vvt,0px) + var(--sphere-vvh,100dvh) - 5px - env(safe-area-inset-bottom))!important}
+ html.sphere-game-playing .app-shell:has(.game-page)>.player-wrap{transform:translateY(calc(-100% + 18px))!important}
+}
+</style>
+<script id="sphere-dock-vvh">
+/* Altura visual real para a dock do celular (2026-12-18). Com campo
+   focado (teclado aberto) nao atualiza; ao sair do campo, atualiza. */
+(function(){
+ var vv=window.visualViewport; if(!vv) return;
+ var root=document.documentElement;
+ function update(){
+   var a=document.activeElement;
+   if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+   root.style.setProperty('--sphere-vvh',vv.height+'px');
+   root.style.setProperty('--sphere-vvt',vv.offsetTop+'px');
+ }
+ function soon(){setTimeout(update,60);setTimeout(update,350)}
+ update();
+ vv.addEventListener('resize',update);
+ vv.addEventListener('scroll',update);
+ window.addEventListener('orientationchange',soon);
+ window.addEventListener('pageshow',soon);
+ document.addEventListener('focusout',soon);
+})();
+</script>
 </body>
 </html>
