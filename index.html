@@ -845,6 +845,16 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
   window.setTimeout(showPill, 9000);
 })();
 </script>
+<style id="sphere-profile-brand-fix">/* Selecao de perfil: so a logo assinatura, igual as permissoes (2026-12-18).
+   Antes o disco ficava num canto e o "sphere." no outro (space-between),
+   parecendo duas logos. Agora centrados: logo respirando + lockup abaixo. */
+.profile-gate-brand{top:clamp(24px,4.5vh,48px)!important;left:50%!important;right:auto!important;transform:translateX(-50%);flex-direction:column;justify-content:center;font-size:21px!important;font-weight:300!important;letter-spacing:-.03em!important;text-shadow:none!important}
+.profile-gate-brand img{width:64px!important;height:64px!important;filter:none!important;animation:perm-breathe 4.5s ease-in-out infinite}
+.profile-gate-brand span{margin-top:14px}
+@keyframes perm-breathe{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.045);opacity:1}}
+@media (max-width:640px){.profile-gate-brand{top:max(20px,env(safe-area-inset-top))!important}}
+@media (prefers-reduced-motion:reduce){.profile-gate-brand img{animation:none!important}}
+</style>
 </head>
   <body>
     <div id="root"></div>
