@@ -519,6 +519,41 @@ body.aura-off .door-mark{filter:none}
   .more-options-btn{margin-bottom:8px;padding:6px 16px;font-size:13px}
 }
 
+
+/* iPhone com barras do navegador: cabe na altura visível real.
+   A altura vem de --vvh (visualViewport, medido no app.js); o topo
+   compacta, as 3 opções aparecem inteiras e a história fica com o
+   espaço que sobra, rolando por dentro sem linha cortada. */
+.game{height:var(--vvh,100dvh)}
+@media (max-width:560px){
+  .topbar{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px}
+  .brand-mark{width:26px;height:26px}
+  .brand-text strong{font-size:15px}
+  .brand-text span{font-size:11px}
+  .genre-pill{font-size:11.5px;padding:5px 9px}
+  .status{gap:7px 18px;padding:7px 0 7px}
+  .stat-head{margin-bottom:4px}
+  .stat-name{font-size:12px}
+  .stat-head strong{font-size:14px}
+  .bar{height:5px}
+  .inventory{min-height:0}
+  .inventory-list{flex-wrap:nowrap;overflow:hidden}
+  .inventory-list .item{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw;padding:2px 9px}
+  .story{padding:12px 2px 16px;scroll-padding-block:12px 16px}
+  .turn{margin-bottom:18px}
+  .turn .narrative p{font-size:16px;line-height:1.52;margin-bottom:11px}
+  /* 3 opções inteiras, sem teto cortando a terceira */
+  .options{max-height:none;overflow:visible;gap:7px;margin-bottom:8px;padding:0}
+  .option-btn{padding:9px 12px;font-size:14px;line-height:1.32}
+  /* +3 acumulou: rola por dentro, com respiro no fim para a última
+     opção não nascer cortada */
+  .options.many{max-height:min(34dvh,300px);overflow-y:auto;padding:2px 2px 10px;scroll-padding-bottom:10px}
+  .composer{padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  .more-options-btn{margin-bottom:8px}
+  .action-form input{padding:8px 0}
+  .send-btn{width:38px;height:38px}
+}
+
 </style>
     <style>
 /* Tela de permissões da família sphere — preto puro, logo respirando,
@@ -2114,6 +2149,21 @@ window.SPHERE_GAME_CONFIG = {
     storiesFeedback: $('stories-feedback')
   };
 
+  function syncViewportHeight() {
+    var h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    if (h > 0) document.documentElement.style.setProperty('--vvh', h + 'px');
+  }
+  syncViewportHeight();
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewportHeight);
+    window.visualViewport.addEventListener('scroll', syncViewportHeight);
+  }
+  window.addEventListener('orientationchange', syncViewportHeight);
+  function storyTopOf(el) {
+    return Math.max(0, el.getBoundingClientRect().top -
+      els.story.getBoundingClientRect().top + els.story.scrollTop - 12);
+  }
+
   var state = State.createGameState();
   var energy = Energy.load(localStorage);
 
@@ -2431,7 +2481,7 @@ window.SPHERE_GAME_CONFIG = {
       /* Turno mais alto que a área visível abre pelo começo, para a
          primeira linha não nascer cortada no topo. */
       var top = last && last.offsetHeight > els.story.clientHeight
-        ? Math.max(0, last.offsetTop - 14)
+        ? storyTopOf(last)
         : els.story.scrollHeight;
       els.story.scrollTo({ top: top, behavior: smooth ? 'smooth' : 'auto' });
     });
@@ -2600,7 +2650,7 @@ window.SPHERE_GAME_CONFIG = {
       renderStatus();
       setBusy(false);
       requestAnimationFrame(function () {
-        els.story.scrollTo({ top: Math.max(0, entryEl.offsetTop - 18), behavior: 'smooth' });
+        els.story.scrollTo({ top: storyTopOf(entryEl), behavior: 'smooth' });
       });
       archiveCurrentStory();
       if (state.gameOver) { Sound.play('gameOver'); showGameOver(); }
