@@ -957,46 +957,33 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
 })();
 </script>
 
-<style>/* sphere-ad-silencioso: ponto vermelho ao vivo sempre no player da estação */
+<style>/* sphere-ad-aviso: ponto vermelho ao vivo sempre no player da estação */
 .sradio-live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#ff453a;box-shadow:0 0 0 0 rgba(255,69,58,.55);animation:sradio-live-pulse 1.8s ease-out infinite}
 @keyframes sradio-live-pulse{70%{box-shadow:0 0 0 7px rgba(255,69,58,0)}100%{box-shadow:0 0 0 0 rgba(255,69,58,0)}}
 @media (prefers-reduced-motion:reduce){.sradio-live-dot{animation:none}}
 </style>
 <script>
-/* sphere-ad-silencioso: anúncio sem aviso na tela. O estado interno do
-   app continua (AURA recolhe, música anterior sai), mas nenhum texto de
-   anúncio aparece: player/Home/descanso mostram a estação, e o ponto
-   vermelho ao vivo fica sempre no player da estação (antes sumia quando
-   a música era identificada). Fonte corrigida em RadioContext.tsx,
-   RadioPlayerBar.tsx, HomePage.tsx, RestScreen.tsx e TvApp.tsx. */
+/* sphere-ad-aviso: anuncio AVISA na tela — "Anuncio / intervalo da
+   estacao" no player, "Anuncio — intervalo" na Home e no descanso,
+   com a AURA recolhida. Nunca esconder o intervalo atras do nome da
+   estacao. O bundle publicado ja avisa nos marcadores que conhece
+   (alemao/ingles); esta camada reconhece tambem PT/ES/FR/IT quando o
+   marcador aparece como titulo e troca pelo aviso. Ponto vermelho ao
+   vivo fica sempre no player da estacao, mesmo com musica identificada.
+   Fonte corrigida em identify.ts, RadioContext.tsx, RadioPlayerBar.tsx,
+   HomePage.tsx, RestScreen.tsx e TvApp.tsx. */
 (function(){
   var stationName='';
   function learn(){
     var el=document.querySelector('.sradio-row.is-current strong,.sradio-card.is-current strong,.sradio-rest-name');
     var t=el&&el.textContent.trim();
-    if(t&&t!=='Anúncio') stationName=t;
+    if(t&&t!=='Anúncio'&&!isAdText(t)) stationName=t;
     return stationName;
   }
-  function fixText(node){
-    var v=node.nodeValue; if(!v) return;
-    var t=v.trim();
-    if(t==='Anúncio'){ node.nodeValue=v.replace('Anúncio',learn()||'sphere.radio'); }
-    else if(t==='intervalo da estação'){ node.nodeValue=v.replace('intervalo da estação','Ao vivo'); }
-    else if(t==='Anúncio — intervalo da estação'){ node.nodeValue=v.replace(t,learn()||'Ao vivo'); }
-    else{
-      var m=t.match(/^Intervalo da (.+)\. A música volta já\.$/);
-      if(m){ stationName=m[1]; node.nodeValue=v.replace(t,'Tocando na '+m[1]+'.'); }
-    }
-  }
-
-  /* Marcadores de anuncio em PT/ES/FR/IT que o bundle publicado ainda
-     nao conhece: se um deles aparecer como titulo, a tela mostra a
-     estacao em vez do marcador (a fonte, em identify.ts, detecta no
-     metadado e recolhe a AURA de verdade). */
   function norm(t){
     return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   }
-  var AD_EXACT=['anuncio','anuncios','comercial','comerciais','propaganda','publicidade','vinheta','intervalo comercial','bloco comercial','pausa comercial','break comercial','patrocinio','intervalo','spot','spots','publicidad','cuna','cunas','pausa publicitaria','bloque publicitario','espacio publicitario','corte comercial','tanda publicitaria','tanda comercial','publicite','pub','annonce','reclame','pause publicitaire','ecran publicitaire','spot publicitaire','coupure pub','page de pub','parrainage','pubblicita','annuncio','annunci','pausa pubblicitaria','interruzione pubblicitaria','blocco pubblicitario','spazio pubblicitario','break pubblicitario','advertisement','advert','advertising','ad break','commercial break','commercial','commercials','promo','sponsored','werbung','werbepause'];
+  var AD_EXACT=['anuncio','anuncios','comercial','comerciais','propaganda','publicidade','vinheta','intervalo comercial','bloco comercial','pausa comercial','break comercial','patrocinio','intervalo','spot','spots','publicidad','cuna','cunas','pausa publicitaria','bloque publicitario','espacio publicitario','corte comercial','tanda publicitaria','tanda comercial','publicite','pub','annonce','reclame','pause publicitaire','ecran publicitaire','spot publicitaire','coupure pub','page de pub','parrainage','pubblicita','annuncio','annunci','pausa pubblicitaria','interruzione pubblicitaria','blocco pubblicitario','spazio pubblicitario','break pubblicitario','advertisement','advert','advertising','ad break','commercial break','commercial','commercials','promo','sponsored','werbung','werbepause','kurze werbepause','kurze werbepause wirklich kurz','start ad break'];
   function isAdText(t){
     var n=norm(t); if(!n) return false;
     if(AD_EXACT.indexOf(n)>=0) return true;
@@ -1011,35 +998,45 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
   function setText(el,value){
     if(el&&el.textContent.trim()!==value) el.textContent=value;
   }
-  function suppressAdText(){
-    var station=learn()||'sphere.radio';
+  function setSmallText(small,value){
+    if(!small) return;
+    var done=false;
+    small.childNodes.forEach(function(node){
+      if(node.nodeType!==3) return;
+      if(!done&&node.nodeValue.trim()){ if(node.nodeValue.trim()!==value) node.nodeValue=value; done=true; }
+      else if(done&&node.nodeValue.trim()) node.nodeValue='';
+    });
+    if(!done) small.appendChild(document.createTextNode(value));
+  }
+  function showAdText(){
+    var station=learn();
     document.querySelectorAll('.sradio-player-copy strong').forEach(function(el){
       var player=el.closest('.sradio-player');
-      if(isAdText(el.textContent)){
-        setText(el,station); el.title=station;
+      var title=el.textContent.trim();
+      if(title==='Anúncio'||isAdText(title)){
+        setText(el,'Anúncio'); el.title='Anúncio';
         var small=player&&player.querySelector('.sradio-player-copy small');
         if(small){
-          small.childNodes.forEach(function(node){
-            if(node.nodeType===3&&node.nodeValue.trim()) node.nodeValue='Ao vivo';
-          });
+          setSmallText(small,'intervalo da estação'+(station?' · '+station:''));
+          small.title='intervalo da estação';
         }
         if(player&&!player.classList.contains('is-receded')){
-          player.classList.add('is-receded'); player.dataset&&(player.dataset.sphereAdReceded='1');
+          player.classList.add('is-receded'); if(player.dataset) player.dataset.sphereAdReceded='1';
         }
       }else if(player&&player.dataset&&player.dataset.sphereAdReceded){
         player.classList.remove('is-receded'); delete player.dataset.sphereAdReceded;
       }
     });
     document.querySelectorAll('.sradio-rest-sub').forEach(function(el){
-      if(isAdText(el.textContent)) setText(el,station);
+      if(isAdText(el.textContent)) setText(el,'Anúncio — intervalo da estação');
     });
     document.querySelectorAll('.sradio-row-copy small,.sradio-card small').forEach(function(el){
-      if(isAdText(el.textContent)) setText(el,'Ao vivo');
+      if(isAdText(el.textContent)) setText(el,'Anúncio — intervalo da estação');
     });
     var kicker=document.querySelector('.hero-kicker');
     var hero=document.querySelector('.home-hero h1');
     if(hero&&kicker&&/sphere\.radio/.test(kicker.textContent||'')&&isAdText(hero.textContent)){
-      setText(hero,station);
+      setText(hero,'Anúncio — intervalo');
     }
   }
   function liveDot(){
@@ -1059,24 +1056,14 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
   var busy=false;
   function run(){
     if(busy||!document.body) return; busy=true;
-    try{
-      learn();
-      if(/Anúncio|intervalo da estação|Intervalo da /.test(document.body.textContent||'')){
-        var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-        var n; while(n=w.nextNode()) fixText(n);
-        document.querySelectorAll('[title="Anúncio"]').forEach(function(el){ el.title=learn()||'sphere.radio'; });
-        document.querySelectorAll('[title="intervalo da estação"]').forEach(function(el){ el.title='Ao vivo'; });
-      }
-      suppressAdText();
-      liveDot();
-    }finally{ busy=false; }
+    try{ learn(); showAdText(); liveDot(); }finally{ busy=false; }
   }
   run();
   new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
   setInterval(function(){
     try{
       var md=navigator.mediaSession&&navigator.mediaSession.metadata;
-      if(md&&md.title==='Anúncio') md.title=learn()||'sphere.radio';
+      if(md&&(md.title==='Anúncio'||isAdText(md.title))) md.title='Anúncio — intervalo da estação';
     }catch(e){}
   },2000);
 })();
