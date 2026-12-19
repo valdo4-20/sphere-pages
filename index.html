@@ -1348,5 +1348,49 @@ html.sphere-aura-off .sradio-rest-disc-fallback{filter:saturate(0);box-shadow:0 
   new MutationObserver(inject).observe(document.documentElement, {childList:true, subtree:true});
 })();
 </script>
+<script id="sphere-black-screen-fix">
+/* Tela preta ao escolher radio (2026-12-19): se um pedaco do app
+   falhar ao carregar (cache velho x build novo) ou a raiz ficar vazia,
+   recarrega uma vez; se persistir, mostra botao em vez de preto. */
+(function(){
+  var KEY='sphere.black-screen-reload.v1';
+  function rootEmpty(){var r=document.getElementById('root');return !r||!r.children.length}
+  function recover(){
+    try{
+      if(sessionStorage.getItem(KEY)){showButton();return}
+      sessionStorage.setItem(KEY,'1');
+    }catch(e){}
+    location.reload();
+  }
+  function showButton(){
+    if(document.getElementById('sphere-recover'))return;
+    var b=document.createElement('button');
+    b.id='sphere-recover';b.textContent='Recarregar o sphere.';
+    b.style.cssText='position:fixed;inset:auto 16px calc(24px + env(safe-area-inset-bottom,0px)) 16px;z-index:9999;min-height:52px;border:0;border-radius:999px;background:#f4f5f6;color:#111;font:500 16px Inter,system-ui,sans-serif;cursor:pointer';
+    b.onclick=function(){try{sessionStorage.removeItem(KEY)}catch(e){}location.reload()};
+    document.body.appendChild(b);
+  }
+  window.addEventListener('error',function(e){
+    var m=String(e&&e.message||'');
+    if(/chunk|dynamically imported|Importing a module|Failed to fetch/i.test(m))recover();
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    var m=String(e&&e.reason&&(e.reason.message||e.reason)||'');
+    if(/chunk|dynamically imported|Importing a module|Failed to fetch/i.test(m))recover();
+  });
+  var emptySince=0;
+  setInterval(function(){
+    if(document.hidden)return;
+    if(rootEmpty()){
+      if(!emptySince)emptySince=Date.now();
+      else if(Date.now()-emptySince>4000)recover();
+    }else{
+      emptySince=0;
+      try{sessionStorage.removeItem(KEY)}catch(e){}
+      var b=document.getElementById('sphere-recover');if(b)b.remove();
+    }
+  },1000);
+})();
+</script>
 </body>
 </html>
