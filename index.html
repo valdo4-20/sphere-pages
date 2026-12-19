@@ -1318,5 +1318,35 @@ html.sphere-aura-off .sradio-rest-disc-fallback{filter:saturate(0);box-shadow:0 
   new MutationObserver(function(){paintArt();fitRest()}).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+<script>
+/* sphere-gba-settings: Emulador GBA escondido no fim das Configuracoes.
+   Fonte (sync PC pendente): entrada equivalente no SettingsPage.tsx. */
+(function(){
+  function inject(){
+    var summaries = document.querySelectorAll('.settings-disclosure > summary');
+    var sobre = null;
+    summaries.forEach(function(s){ if (s.textContent.trim() === 'Sobre o Sphere') sobre = s.parentElement; });
+    if (!sobre || !sobre.parentElement) return;
+    if (sobre.parentElement.querySelector('[data-sphere-gba-entry]')) return;
+    var entry = document.createElement('div');
+    entry.className = 'settings-disclosure';
+    entry.setAttribute('data-sphere-gba-entry', '');
+    var link = document.createElement('a');
+    link.href = './gba/';
+    link.textContent = 'Emulador GBA';
+    link.setAttribute('aria-label', 'Abrir o Emulador GBA');
+    link.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:14px 2px;color:var(--text);font-size:14px;font-weight:500;text-decoration:none;cursor:pointer;';
+    var chevron = document.createElement('span');
+    chevron.textContent = '\u203A';
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.style.cssText = 'color:var(--muted,#8e8e93);font-size:20px;line-height:1;';
+    link.appendChild(chevron);
+    entry.appendChild(link);
+    sobre.parentElement.insertBefore(entry, sobre.nextSibling);
+  }
+  inject();
+  new MutationObserver(inject).observe(document.documentElement, {childList:true, subtree:true});
+})();
+</script>
 </body>
 </html>
