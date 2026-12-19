@@ -876,6 +876,16 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
  .app-shell:not(.pc-tv-fullscreen):not(.mobile-immersive)>.topbar.nav-collapsed>.nav-glass .nav-link:not(:first-child):not(.nav-link-library){flex:0 0 0!important;width:0!important;min-width:0!important;opacity:0!important;pointer-events:none!important}
 }
 </style>
+<style id="sphere-aura-off-fix">/* Desativar AURA apaga tudo (2026-12-18): fundo ja apaga no chunk;
+   texto da Home e disco de reserva seguiam coloridos. O estado vem do
+   canvas (is-active = AURA ligada, chunk PermissionsGate); desligada,
+   superficies neutras. Fonte: HomePage/RestScreen/radio.css iguais. */
+html.sphere-aura-off .hero-copy h1.home-greeting-aura{background-image:linear-gradient(105deg,#f7f5ef 5%,#d8d8d8 40%,#f0f0f0 68%,#f7f5ef 96%)!important}
+html.sphere-aura-off .sradio-rest-disc-fallback{filter:saturate(0);box-shadow:0 0 18vmin rgb(255 255 255/.12)}
+</style>
+<script>/* sphere-aura-off-fix: espelha o estado do canvas no html. */
+(()=>{const sync=()=>{const c=document.querySelector('.aura-canvas');document.documentElement.classList.toggle('sphere-aura-off',!!c&&!c.classList.contains('is-active'))};new MutationObserver(sync).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});document.addEventListener('DOMContentLoaded',sync);sync()})()
+</script>
 </head>
   <body>
     <div id="root"></div>
@@ -988,9 +998,9 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
 </script>
 
 <style>/* sphere-ad-aviso: ponto vermelho ao vivo sempre no player da estação */
-.sradio-live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#ff453a;box-shadow:0 0 0 0 rgba(255,69,58,.55);animation:sradio-live-pulse 1.8s ease-out infinite}
-@keyframes sradio-live-pulse{70%{box-shadow:0 0 0 7px rgba(255,69,58,0)}100%{box-shadow:0 0 0 0 rgba(255,69,58,0)}}
-@media (prefers-reduced-motion:reduce){.sradio-live-dot{animation:none}}
+.sradio-live-dot{flex:none;width:6px;height:6px;min-width:6px;min-height:6px;border-radius:50%;background:#ff453a;box-shadow:0 0 0 0 rgba(255,69,58,.32);animation:sradio-live-pulse 1.8s ease-out infinite}.sradio-live-badge{position:absolute;right:2px;bottom:2px;z-index:3;width:8px;height:8px;min-width:8px;min-height:8px;border:1.5px solid rgba(10,10,14,.92);box-sizing:border-box}.sradio-player-art{position:relative}.sradio-art.is-generated{background:radial-gradient(90% 90% at 18% 8%,hsl(var(--sradio-art-hue,258) var(--sradio-art-sat,34%) 42%/.30),transparent 62%),radial-gradient(90% 90% at 92% 96%,hsl(var(--sradio-art-hue3,220) var(--sradio-art-sat,34%) 36%/.22),transparent 66%),linear-gradient(150deg,hsl(var(--sradio-art-hue2,300) 24% 13%),#0a0a0e 72%)!important}.sradio-art.is-generated .sradio-vinyl{background:radial-gradient(circle,transparent 0 30%,rgba(255,255,255,.10) 31% 33%,transparent 34% 46%,rgba(255,255,255,.08) 47% 49%,transparent 50% 62%,rgba(255,255,255,.07) 63% 65%,transparent 66%),radial-gradient(circle at 34% 30%,hsl(var(--sradio-art-hue,258) 24% 22%),#101012 64%,#000)!important}.sradio-art.is-generated .sradio-vinyl-label{background:linear-gradient(145deg,hsl(var(--sradio-art-hue,258) 28% 82%),hsl(var(--sradio-art-hue2,300) 24% 68%))!important;color:#111!important}
+@keyframes sradio-live-pulse{70%{box-shadow:0 0 0 4px rgba(255,69,58,0)}100%{box-shadow:0 0 0 0 rgba(255,69,58,0)}}
+@media (prefers-reduced-motion:reduce){.sradio-live-dot{animation:none}}.sradio-rest-label{padding:10% 13% 18%!important;box-sizing:border-box!important}.sradio-rest-lockup{font-size:calc(clamp(15px,3vmin,30px)*var(--sradio-rest-fit,1))!important}.sradio-rest-name{margin-top:6%!important;max-width:100%!important;font-size:calc(clamp(10px,1.72vmin,17px)*var(--sradio-rest-fit,1))!important;line-height:1.22!important;display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;overflow-wrap:anywhere!important;text-wrap:balance}.sradio-rest-sub{margin-top:4%!important;max-width:100%!important;font-size:calc(clamp(8px,1.18vmin,12px)*var(--sradio-rest-fit,1))!important;letter-spacing:.16em!important;text-indent:.16em!important;line-height:1.35!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;text-wrap:balance}
 /* Halo do pulso cortado pelo overflow do subtitulo (elipse): respiro
    interno compensado por margem negativa, ponto/texto no mesmo lugar. */
 .sradio-player-copy small{padding:7px 0 7px 7px;margin:-7px 0 -7px -7px}
@@ -1073,26 +1083,21 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
     }
   }
   function liveDot(){
-    document.querySelectorAll('.sradio-player-copy small').forEach(function(small){
-      var player=small.closest('.sradio-player');
-      var personal=player&&player.querySelector('[aria-label="Aleatório da rádio pessoal"]');
-      var dots=Array.prototype.slice.call(small.querySelectorAll('.sradio-live-dot'));
-      if(personal){ dots.forEach(function(dot){ dot.remove(); }); return; }
-      if(dots.length>1){
-        /* A camada pode injetar antes de o React renderizar o ponto da
-           estacao; quando os dois coexistem, fica so o do app. Em DOM
-           antigo sem marca, o injetado vinha antes do ponto do React. */
-        var appDots=dots.filter(function(dot){ return !dot.hasAttribute('data-sphere-live-dot-injected'); });
-        var keep=appDots.length?appDots[appDots.length-1]:dots[0];
-        dots.forEach(function(dot){ if(dot!==keep) dot.remove(); });
-        return;
-      }
-      if(!dots.length){
+    document.querySelectorAll('.sradio-player').forEach(function(player){
+      var personal=player.querySelector('[aria-label="Aleatório da rádio pessoal"]');
+      player.querySelectorAll('.sradio-player-copy .sradio-live-dot').forEach(function(dot){ dot.remove(); });
+      var art=player.querySelector('.sradio-player-art');
+      var badges=Array.prototype.slice.call(player.querySelectorAll('.sradio-live-badge'));
+      if(personal||!art){ badges.forEach(function(dot){ dot.remove(); }); return; }
+      if(!badges.length){
         var dot=document.createElement('span');
-        dot.className='sradio-live-dot';
+        dot.className='sradio-live-dot sradio-live-badge';
         dot.setAttribute('aria-label','Ao vivo');
         dot.setAttribute('data-sphere-live-dot-injected','1');
-        small.insertBefore(dot,small.firstChild);
+        art.appendChild(dot);
+      }else{
+        badges.slice(1).forEach(function(dot){ dot.remove(); });
+        if(badges[0].parentNode!==art) art.appendChild(badges[0]);
       }
     });
   }
@@ -1229,6 +1234,88 @@ body .sradio-field input[type='text'], body .sradio-field input[type='url'] {
  window.addEventListener('orientationchange',soon);
  window.addEventListener('pageshow',soon);
  document.addEventListener('focusout',soon);
+})();
+</script>
+
+<script id="sphere-radio-stats-genre">
+/* Rastreamento da radio + cor por genero sem capa (2026-12-18).
+   Tempo real tocando entra em sphere-radio-listening-v1 e soma no
+   ritmo/perfil junto da colecao. Fonte: radio/listening.ts,
+   RadioContext.tsx, HomePage.tsx. */
+(function(){
+  var KEY='sphere-radio-listening-v1';
+  var GENRES=[[/sertanejo|country|forro/,32],[/mpb|bossa|samba|pagode/,145],[/rock|metal|punk|indie/,348],[/pop|hits|top 40/,318],[/jazz|blues|soul|funk/,38],[/lo-?fi|chill|ambient|ambiente|relax|sleep|dormir/,205],[/electronic|eletronica|dance|edm|house|techno|trance/,268],[/hip ?hop|rap|trap|r&b|rnb/,282],[/classical|classica|orchestra|piano/,222],[/reggae|dub/,128],[/gospel|christ|worship|catolica/,48],[/news|noticias|talk|sports|esporte/,210],[/kids|infantil|children/,52],[/oldies|anos 80|80s|retro|flashback/,292]];
+  function norm(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+  function hashHue(seed){var h=0;seed=String(seed||'sphere.radio');for(var i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))>>>0;return h%360}
+  function genreHue(text){var n=norm(text);for(var i=0;i<GENRES.length;i++)if(GENRES[i][0].test(n))return GENRES[i][1];return null}
+  function paintArt(){
+    document.querySelectorAll('.sradio-art').forEach(function(art){
+      if(art.querySelector('img')){art.classList.remove('is-generated');return}
+      var host=art.closest('.sradio-card,.sradio-row,.sradio-player,.home-now-playing')||art.parentElement;
+      var text=host?host.textContent:'';
+      var hue=genreHue(text);
+      if(hue===null)hue=hashHue(text.trim().slice(0,80));
+      art.classList.add('is-generated');
+      art.style.setProperty('--sradio-art-hue',hue);
+      art.style.setProperty('--sradio-art-hue2',(hue+42)%360);
+      art.style.setProperty('--sradio-art-hue3',(hue+318)%360);
+      art.style.setProperty('--sradio-art-sat','34%');
+    });
+  }
+  function load(){try{var v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+  function dayKey(at){var d=new Date(at);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()}
+  function record(item,seconds,started){
+    var at=Date.now(),entries=load(),id=dayKey(at)+':'+item.trackId,found=null;
+    entries.forEach(function(e){if(e.id===id)found=e});
+    if(found){found.title=item.title;found.artist=item.artist;found.album=item.album;found.lastPlayedAt=at;found.listenedSeconds=(found.listenedSeconds||0)+seconds;if(started)found.playCount=(found.playCount||0)+1}
+    else entries.push({id:id,trackId:item.trackId,title:item.title,artist:item.artist,album:item.album,source:'radio',startedAt:at,lastPlayedAt:at,listenedSeconds:seconds,playCount:started?1:0});
+    try{localStorage.setItem(KEY,JSON.stringify(entries.slice(-1000)));window.dispatchEvent(new Event('sphere:radio-listening'))}catch(e){}
+  }
+  function currentItem(){
+    var player=document.querySelector('.sradio-player');if(!player)return null;
+    var play=player.querySelector('.sradio-play');
+    if(!play||play.getAttribute('aria-label')!=='Pausar rádio')return null;
+    var titleEl=player.querySelector('.sradio-player-copy strong');
+    var small=player.querySelector('.sradio-player-copy small');
+    var title=titleEl?titleEl.textContent.trim():'';
+    var subtitle=small?small.textContent.trim():'';
+    if(!title)return null;
+    var personal=player.querySelector('[aria-label="Aleatório da rádio pessoal"]');
+    if(personal){
+      var radioName=subtitle.split(' — ')[0]||'Rádio pessoal';
+      return {trackId:'radio:personal:'+norm(radioName)+'|'+norm(title),title:title,artist:radioName,album:'sphere.radio'};
+    }
+    if(title==='Anúncio'||/^intervalo da estação/.test(subtitle)){
+      var station=subtitle.replace(/^intervalo da estação\s*·?\s*/,'')||'sphere.radio';
+      return {trackId:'radio:station:'+norm(station),title:station,artist:'sphere.radio',album:station};
+    }
+    var parts=subtitle.split(' · ').filter(Boolean);
+    var looksStation=!parts.length||/^(ao vivo|music|variety|jazz|pop|rock|chill|ambient|electronic|classical|news|talk|sports|sertanejo|mpb)/i.test(subtitle)&&parts.length>1&&!/^[A-ZÀ-Ú][\wÀ-ú' .-]+$/.test(parts[0]);
+    if(parts.length&&!looksStation){
+      return {trackId:'radio:song:'+norm(parts[0]+'|'+title),title:title,artist:parts[0],album:parts[1]||'sphere.radio'};
+    }
+    return {trackId:'radio:station:'+norm(title),title:title,artist:'sphere.radio',album:title};
+  }
+  var lastId='';
+  function fitRest(){
+    document.querySelectorAll('.sradio-rest-label').forEach(function(label){
+      var name=label.querySelector('.sradio-rest-name');
+      var sub=label.querySelector('.sradio-rest-sub');
+      var total=(name?name.textContent.length:0)+(sub?sub.textContent.length*.72:0);
+      var fit=Math.max(.62,Math.min(1,42/Math.max(18,total)));
+      label.style.setProperty('--sradio-rest-fit',fit);
+    });
+  }
+  function tick(){
+    paintArt();fitRest();
+    var item=currentItem();
+    if(!item){lastId='';return}
+    var started=lastId!==item.trackId;lastId=item.trackId;
+    record(item,started?0:1,started);
+  }
+  tick();
+  setInterval(tick,1000);
+  new MutationObserver(function(){paintArt();fitRest()}).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
 </body>
