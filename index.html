@@ -1400,6 +1400,35 @@ html.sphere-aura-off .sradio-rest-disc-fallback{filter:saturate(0);box-shadow:0 
    RestScreen.tsx + radio.css. */
 @supports (-webkit-touch-callout: none) {
   .sradio-rest-canvas { display: none !important; }
+  /* O shader escondido continuava rodando (chunk sem trava no iOS) e os
+     vidros com blur seguiam compondo atras do descanso mesmo com
+     opacity 0: no iPhone a pintura caia e sobrava o cinza, musica
+     tocando. Descanso no iOS: nada atras compoe, disco leve. */
+  .sradio-rest { background: #050507; }
+  .app-shell.sphere-rest-idle:not(.sphere-rest-immersive) > *:not(.sradio-rest) {
+    visibility: hidden !important;
+    transition: opacity 0.45s ease, visibility 0s linear 0.5s !important;
+  }
+  .app-shell.sphere-rest-idle:not(.sphere-rest-immersive) > *:not(.sradio-rest),
+  .app-shell.sphere-rest-idle:not(.sphere-rest-immersive) > *:not(.sradio-rest) *,
+  .app-shell.sphere-rest-idle.is-fullscreen-idle > .topbar,
+  .app-shell.sphere-rest-idle.is-fullscreen-idle > .topbar *,
+  .app-shell.sphere-rest-idle.is-fullscreen-idle > .player-wrap,
+  .app-shell.sphere-rest-idle.is-fullscreen-idle > .player-wrap * {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .sradio-rest-disc-fallback {
+    box-shadow: 0 0 6vmin hsl(var(--sradio-rest-hue, 260) var(--sradio-rest-sat, 80%) 45% / 0.30) !important;
+    background:
+      radial-gradient(circle, #f4f4f0 0 34.5%, rgb(0 0 0 / 55%) 35.5%, transparent 37%),
+      conic-gradient(from 210deg,
+        hsl(var(--sradio-rest-hue, 260) var(--sradio-rest-sat, 70%) 32% / 0.85),
+        hsl(var(--sradio-rest-hue2, 320) var(--sradio-rest-sat, 70%) 26% / 0.85),
+        hsl(var(--sradio-rest-hue3, 200) var(--sradio-rest-sat, 70%) 30% / 0.85),
+        hsl(var(--sradio-rest-hue, 260) var(--sradio-rest-sat, 70%) 32% / 0.85)),
+      #101014 !important;
+  }
 }
 .sradio-rest.is-idle .sradio-rest-disc-fallback { opacity: 1 !important; }
 .sradio-rest-label {
