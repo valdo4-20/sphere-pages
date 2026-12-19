@@ -1392,5 +1392,64 @@ html.sphere-aura-off .sradio-rest-disc-fallback{filter:saturate(0);box-shadow:0 
   },1000);
 })();
 </script>
+<style id="sphere-gray-screen-fix">
+/* Tela cinza com musica tocando (2026-12-19): no iPhone o canvas WebGL
+   do descanso pode virar uma camada cinza opaca sobre o vinil de
+   reserva. No iOS o disco de reserva (CSS) assume; o rotulo ganha o
+   circulo branco proprio, sem depender do canvas. Fonte:
+   RestScreen.tsx + radio.css. */
+@supports (-webkit-touch-callout: none) {
+  .sradio-rest-canvas { display: none !important; }
+}
+.sradio-rest.is-idle .sradio-rest-disc-fallback { opacity: 1 !important; }
+.sradio-rest-label {
+  background: radial-gradient(circle 22.45vmin at 50% 50%, #f4f4f0 0 22.2vmin, transparent 22.45vmin);
+}
+.app-shell.sphere-ui-recover > *:not(.sradio-rest) { opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }
+</style>
+<script id="sphere-gray-screen-watchdog">
+/* Vigia anti-tela-cinza: tocando, se a interface sumir sem o disco do
+   descanso aparecer de verdade, acorda a interface em vez de deixar
+   o cinza. Nao mexe no descanso normal (disco visivel). */
+(function(){
+  var idleSince=0;
+  function visible(el){
+    if(!el) return false;
+    var cs=getComputedStyle(el), r=el.getBoundingClientRect();
+    return cs.display!=='none' && cs.visibility!=='hidden' && parseFloat(cs.opacity||'1')>0.5 && r.width>80 && r.height>40;
+  }
+  function discVisible(){
+    return visible(document.querySelector('.sradio-rest-disc-fallback')) &&
+           visible(document.querySelector('.sradio-rest-label'));
+  }
+  function recover(shell){
+    shell.classList.remove('sphere-rest-idle','sphere-rest-exiting');
+    shell.classList.add('sphere-ui-recover');
+    try{window.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))}catch(e){}
+    setTimeout(function(){shell.classList.remove('sphere-ui-recover')},4000);
+  }
+  setInterval(function(){
+    if(document.hidden) return;
+    var shell=document.querySelector('.app-shell');
+    if(!shell) return;
+    var playing=!!document.querySelector('.sradio-play[aria-label="Pausar rádio"], .play-toggle[aria-label="Pausar"]');
+    if(shell.classList.contains('sphere-rest-idle')){
+      if(!idleSince) idleSince=Date.now();
+      else if(Date.now()-idleSince>2500 && !discVisible()){ idleSince=0; recover(shell); }
+      return;
+    }
+    idleSince=0;
+    if(!playing) return;
+    var content=document.querySelector('.content');
+    var topbar=document.querySelector('.topbar');
+    var player=document.querySelector('.player-wrap');
+    var uiGone=[content,topbar,player].filter(Boolean).every(function(el){
+      var cs=getComputedStyle(el);
+      return cs.visibility==='hidden' || parseFloat(cs.opacity||'1')<0.05;
+    });
+    if(uiGone && (content||topbar)) recover(shell);
+  },1000);
+})();
+</script>
 </body>
 </html>
